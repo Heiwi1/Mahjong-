@@ -1,32 +1,32 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<link rel="icon" type="image/jpg" href="icon.jpg">
+<link rel="icon" type="image/jpeg" href="icon.jpg">
 <link rel="apple-touch-icon" href="icon.jpg">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#ede4f9">
-<title>Bilder-Turm – Senioren-Mahjong</title>
+<meta name="theme-color" content="#d8b4fe">
+<title>Mahjong</title>
 <style>
   :root {
     --ink: #2c2420;
-    --ink-soft: #574942;
+    --ink-soft: #4e4039;
     --cream: #fffdf7;
-    --tile-free-bg: linear-gradient(155deg, #fffdf6 0%, #f7efe0 100%);
+    --tile-free-bg: linear-gradient(155deg, #fffef8 0%, #f6eedc 100%);
     --tile-free-border: #d5b892;
     --tile-free-edge: #bda078;
     --tile-blocked-bg: linear-gradient(155deg, #d8d2cb 0%, #c6bfb7 100%);
     --tile-blocked-border: #a89f96;
     --tile-blocked-edge: #8e857c;
-    --gold-1: #ffe270;
+    --gold-1: #ffe56b;
     --gold-2: #f5b335;
     --gold-3: #c78316;
     --ok: #2f9e56;
     --ok-bg: #dffae6;
-    --accent-purple: #7e57c2;
-    --shadow-soft: 0 10px 28px rgba(68, 48, 34, 0.14);
+    --accent-purple: #6a45b0;
+    --shadow-soft: 0 16px 40px rgba(68, 38, 112, 0.18);
   }
 
   * {
@@ -45,11 +45,11 @@
     color: var(--ink);
     touch-action: manipulation;
     background:
-      radial-gradient(circle at 12% 14%, rgba(214, 194, 248, 0.55) 0%, transparent 44%),
-      radial-gradient(circle at 88% 18%, rgba(253, 224, 171, 0.55) 0%, transparent 45%),
-      radial-gradient(circle at 84% 86%, rgba(188, 236, 206, 0.52) 0%, transparent 46%),
-      radial-gradient(circle at 16% 84%, rgba(192, 224, 248, 0.50) 0%, transparent 44%),
-      linear-gradient(145deg, #f1e9fb 0%, #fbf2e1 52%, #e6f5ed 100%);
+      radial-gradient(circle at 12% 14%, rgba(196, 165, 248, 0.72) 0%, transparent 45%),
+      radial-gradient(circle at 88% 18%, rgba(253, 214, 138, 0.74) 0%, transparent 45%),
+      radial-gradient(circle at 84% 86%, rgba(154, 232, 192, 0.72) 0%, transparent 46%),
+      radial-gradient(circle at 16% 84%, rgba(156, 214, 250, 0.72) 0%, transparent 44%),
+      linear-gradient(145deg, #e1cdfd 0%, #fbd6e8 30%, #fdedbe 62%, #ccf3df 100%);
   }
 
   button {
@@ -58,6 +58,7 @@
     cursor: pointer;
     border: none;
     touch-action: manipulation;
+    pointer-events: auto;
     transition: transform 0.12s ease, box-shadow 0.16s ease, background 0.16s ease, filter 0.16s ease;
   }
 
@@ -70,60 +71,135 @@
     outline-offset: 2px;
   }
 
+  /* =========================================================
+     SCREENS & STRICT POINTER-EVENTS GUARDRAIL
+     ========================================================= */
   .screen {
     display: none;
     width: 100%;
     height: 100dvh;
-    position: relative;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
   }
 
   .screen.active {
     display: flex;
     flex-direction: column;
+    pointer-events: auto;
+    z-index: 10;
+  }
+
+  /* Dekorative Elemente dürfen NIEMALS Klicks/Taps blockieren */
+  .intro-bg-blobs,
+  .bg-blob,
+  .intro-ambient,
+  .amb-float,
+  .confetti-layer,
+  .confetti-piece,
+  .burst-layer,
+  .burst-spark,
+  .burst-medallion,
+  .toast,
+  .mj-emoji {
+    pointer-events: none !important;
+  }
+
+  .corner-btn {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    z-index: 40;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(255, 253, 245, 0.96);
+    border: 3.5px solid #c9afea;
+    box-shadow: 0 6px 18px rgba(68, 38, 112, 0.22);
+    font-size: 1.7rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+  }
+
+  .corner-btn.left { left: max(14px, env(safe-area-inset-left)); }
+  .corner-btn.right { right: max(14px, env(safe-area-inset-right)); }
+  .corner-btn.muted {
+    background: #f6dfe4;
+    border-color: #d995a7;
   }
 
   /* =========================================================
-     1. STARTSEITE (#screen-intro) — LEBENDIG & ANIMIERT
+     1. STARTSEITE (#screen-intro) — GROSS, BUNT & LEBENDIG
      ========================================================= */
   #screen-intro {
     align-items: center;
     justify-content: center;
-    gap: clamp(16px, 3dvh, 30px);
-    padding: clamp(16px, 3vw, 32px);
+    gap: clamp(14px, 2.8dvh, 28px);
+    padding: clamp(14px, 2.5vw, 28px);
     padding-top: max(76px, env(safe-area-inset-top));
     padding-bottom: max(22px, env(safe-area-inset-bottom));
     overflow: hidden;
+    background: linear-gradient(130deg, #e5ccff 0%, #ffe2ad 24%, #ffcae0 50%, #beefff 75%, #c2f5d9 100%);
+    background-size: 260% 260%;
+    animation: rainbowShift 14s ease-in-out infinite;
+  }
+
+  @keyframes rainbowShift {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  .intro-bg-blobs {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  .bg-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(42px);
+    opacity: 0.58;
+    animation: blobDrift var(--bdur, 16s) ease-in-out infinite alternate;
+  }
+
+  @keyframes blobDrift {
+    0%   { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(var(--bx, 40px), var(--by, -35px)) scale(1.18); }
   }
 
   .intro-ambient {
     position: absolute;
     inset: 0;
-    pointer-events: none;
     overflow: hidden;
     z-index: 1;
   }
 
   .amb-float {
     position: absolute;
-    font-size: var(--sz, clamp(1.4rem, 3.2vw, 2.4rem));
+    font-size: var(--sz, clamp(1.5rem, 3.6vw, 2.8rem));
     opacity: 0;
     animation: ambFloat var(--dur, 7s) ease-in-out infinite;
     animation-delay: var(--del, 0s);
-    filter: drop-shadow(0 3px 6px rgba(102, 70, 150, 0.22));
+    filter: drop-shadow(0 4px 8px rgba(85, 50, 138, 0.22));
     will-change: transform, opacity;
   }
 
   @keyframes ambFloat {
-    0%   { opacity: 0; transform: translateY(28px) scale(0.68) rotate(-14deg); }
-    20%  { opacity: 0.88; }
-    50%  { opacity: 1; transform: translateY(-26px) scale(1.14) rotate(12deg); }
-    80%  { opacity: 0.82; }
-    100% { opacity: 0; transform: translateY(-68px) scale(0.76) rotate(-10deg); }
+    0%   { opacity: 0; transform: translateY(34px) scale(0.62) rotate(-18deg); }
+    18%  { opacity: 0.92; }
+    50%  { opacity: 1; transform: translateY(-28px) scale(1.18) rotate(14deg); }
+    82%  { opacity: 0.85; }
+    100% { opacity: 0; transform: translateY(-76px) scale(0.72) rotate(-12deg); }
   }
 
   .intro-header {
     position: relative;
-    z-index: 4;
+    z-index: 5;
     text-align: center;
     display: flex;
     flex-direction: column;
@@ -133,34 +209,40 @@
 
   .intro-title {
     margin: 0;
-    font-size: clamp(2.5rem, 7.6vw, 4.5rem);
+    font-size: clamp(3rem, 9.2vw, 5.6rem);
     font-weight: 900;
-    line-height: 1.04;
-    color: #fffbe8;
-    letter-spacing: 0.01em;
+    line-height: 1.02;
+    letter-spacing: 0.015em;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.18em;
+    gap: 0.16em;
+    color: #fffbe6;
     text-shadow:
-      0 4px 0 #7c52b8,
-      0 7px 0 #55328a,
-      0 12px 24px rgba(68, 38, 112, 0.28);
+      0 5px 0 #7c3aed,
+      0 9px 0 #4c1d95,
+      0 15px 30px rgba(76, 29, 149, 0.35);
+    animation: titleBounce 3.6s ease-in-out infinite;
+  }
+
+  @keyframes titleBounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50%      { transform: translateY(-6px) scale(1.03); }
   }
 
   .title-star {
     display: inline-block;
-    animation: starWiggle 2.3s ease-in-out infinite;
-    filter: drop-shadow(0 4px 8px rgba(85, 50, 138, 0.35));
+    animation: starWiggle 2.1s ease-in-out infinite;
+    filter: drop-shadow(0 4px 10px rgba(76, 29, 149, 0.35));
   }
 
   .title-star.s2 {
-    animation-delay: 1.15s;
+    animation-delay: 1.05s;
   }
 
   @keyframes starWiggle {
-    0%, 100% { transform: scale(1) rotate(-9deg); }
-    50%      { transform: scale(1.2) rotate(11deg); }
+    0%, 100% { transform: scale(1) rotate(-12deg); }
+    50%      { transform: scale(1.26) rotate(14deg); }
   }
 
   .intro-sub {
@@ -169,71 +251,72 @@
     gap: 8px;
     flex-wrap: wrap;
     justify-content: center;
-    background: rgba(102, 70, 150, 0.88);
-    border: 3px solid #ffe270;
-    color: #fffbe8;
-    font-size: clamp(1rem, 2.4vw, 1.32rem);
-    font-weight: 800;
-    padding: 8px 22px;
+    background: linear-gradient(90deg, #7c3aed 0%, #db2777 50%, #f59e0b 100%);
+    border: 3.5px solid #fff7cf;
+    color: #ffffff;
+    font-size: clamp(1.04rem, 2.6vw, 1.44rem);
+    font-weight: 900;
+    padding: 10px 26px;
     border-radius: 999px;
-    box-shadow: 0 6px 16px rgba(68, 38, 112, 0.24);
-    animation: subGlow 3.2s ease-in-out infinite;
+    box-shadow: 0 7px 20px rgba(76, 29, 149, 0.28);
+    animation: subGlow 3s ease-in-out infinite;
   }
 
   @keyframes subGlow {
-    0%, 100% { box-shadow: 0 6px 16px rgba(68, 38, 112, 0.24), 0 0 0 0 rgba(255, 226, 112, 0.35); }
-    50%      { box-shadow: 0 8px 22px rgba(68, 38, 112, 0.30), 0 0 18px 4px rgba(255, 226, 112, 0.55); }
+    0%, 100% { box-shadow: 0 7px 20px rgba(76, 29, 149, 0.28), 0 0 0 0 rgba(255, 226, 112, 0.35); }
+    50%      { box-shadow: 0 9px 26px rgba(76, 29, 149, 0.36), 0 0 22px 6px rgba(255, 226, 112, 0.65); }
   }
 
-  /* Animated preview tower on intro screen */
+  /* Grosse 3D-Pyramiden-Vorschau */
   .intro-tower-wrap {
     position: relative;
-    z-index: 4;
-    width: min(86vw, 440px);
-    height: min(38dvh, 290px);
-    min-height: 190px;
+    z-index: 5;
+    width: min(94vw, 640px);
+    height: min(44dvh, 370px);
+    min-height: 230px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    animation: towerFloat 3.8s ease-in-out infinite;
+    pointer-events: auto;
+    animation: towerFloat 3.6s ease-in-out infinite;
   }
 
   .intro-tower-wrap.celebrate {
-    animation: towerCelebrate 0.58s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: towerCelebrate 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   @keyframes towerCelebrate {
     0%   { transform: scale(1); }
-    40%  { transform: scale(1.09) rotate(-1.5deg); }
-    75%  { transform: scale(0.97) rotate(1.5deg); }
-    100% { transform: scale(1.03); }
+    40%  { transform: scale(1.1) rotate(-1.5deg); }
+    75%  { transform: scale(0.96) rotate(1.5deg); }
+    100% { transform: scale(1.04); }
   }
 
   @keyframes towerFloat {
     0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-9px); }
+    50%      { transform: translateY(-10px); }
   }
 
   .intro-tower-stage {
     position: relative;
-    width: 100%;
-    height: 100%;
+    pointer-events: none;
   }
 
   .preview-tile {
     position: absolute;
-    border-radius: 16px;
+    border-radius: 18px;
     background: var(--tile-free-bg);
     border: 3.5px solid var(--tile-free-border);
     box-shadow:
-      0 6px 0 var(--tile-free-edge),
-      0 12px 20px rgba(68, 48, 34, 0.20),
-      inset 0 2px 0 rgba(255, 255, 255, 0.9);
+      0 7px 0 var(--tile-free-edge),
+      0 14px 24px rgba(68, 48, 34, 0.22),
+      inset 0 2px 0 rgba(255, 255, 255, 0.95);
     display: flex;
     align-items: center;
     justify-content: center;
     line-height: 1;
+    pointer-events: none;
     transition:
       transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
       opacity 0.42s ease,
@@ -244,50 +327,59 @@
   }
 
   .preview-tile.z1 {
-    border-color: #d7be8e;
+    border-color: #d7b67c;
     box-shadow:
-      0 7px 0 #b8985f,
-      0 16px 26px rgba(68, 48, 34, 0.24),
+      0 8px 0 #b89150,
+      0 18px 28px rgba(68, 48, 34, 0.26),
       inset 0 2px 0 rgba(255, 255, 255, 0.95);
   }
 
-  .preview-tile.glow {
-    border-color: #f5b335;
-    background: linear-gradient(155deg, #fffdf0 0%, #fff1b8 100%);
+  .preview-tile.z2 {
+    border-color: #e69d40;
+    background: linear-gradient(155deg, #fffdf0 0%, #fff2c2 100%);
     box-shadow:
-      0 0 0 6px rgba(255, 210, 80, 0.62),
-      0 7px 0 #c78316,
-      0 16px 28px rgba(199, 131, 22, 0.34);
-    transform: translateY(-6px) scale(1.07);
+      0 9px 0 #b87320,
+      0 22px 34px rgba(184, 115, 32, 0.32),
+      inset 0 2px 0 rgba(255, 255, 255, 0.98);
+  }
+
+  .preview-tile.glow {
+    border-color: #f59e0b;
+    background: linear-gradient(155deg, #fffef0 0%, #ffe678 100%);
+    box-shadow:
+      0 0 0 7px rgba(255, 210, 64, 0.72),
+      0 8px 0 #c77d00,
+      0 18px 32px rgba(199, 125, 0, 0.42);
+    transform: translateY(-9px) scale(1.1);
   }
 
   .preview-tile.pop-out {
-    transform: translateY(-34px) scale(1.18);
+    transform: translateY(-42px) scale(1.22);
     opacity: 0;
   }
 
   .preview-tile.pop-in {
-    transform: scale(0.55);
+    transform: scale(0.5);
     opacity: 0;
   }
 
   .intro-cta-wrap {
     position: relative;
-    z-index: 5;
-    width: min(88vw, 440px);
+    z-index: 6;
+    width: min(92vw, 520px);
   }
 
   .btn-gold-big {
     width: 100%;
-    min-height: clamp(78px, 9.5dvh, 98px);
-    padding: 16px 28px;
+    min-height: clamp(82px, 10.5dvh, 108px);
+    padding: 18px 32px;
     border-radius: 999px;
     background: linear-gradient(180deg, var(--gold-1) 0%, var(--gold-2) 100%);
-    border: 4px solid #fff7cf;
+    border: 4.5px solid #fffbe6;
     color: #3b1f05;
-    font-size: clamp(1.45rem, 3.8vw, 2.05rem);
+    font-size: clamp(1.55rem, 4.1vw, 2.35rem);
     font-weight: 900;
-    box-shadow: 0 7px 0 var(--gold-3), 0 14px 28px rgba(145, 92, 12, 0.26);
+    box-shadow: 0 9px 0 var(--gold-3), 0 18px 36px rgba(145, 92, 12, 0.32);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -302,7 +394,7 @@
   .btn-gold-pulse {
     position: relative;
     overflow: hidden;
-    animation: ctaPulse 2.1s ease-in-out infinite;
+    animation: ctaPulse 2s ease-in-out infinite;
   }
 
   .btn-gold-pulse::after {
@@ -312,35 +404,40 @@
     left: -60%;
     width: 45%;
     height: 180%;
-    background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.62) 50%, rgba(255,255,255,0) 100%);
+    background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.72) 50%, rgba(255,255,255,0) 100%);
     transform: rotate(22deg);
-    animation: ctaShine 3.4s ease-in-out infinite;
+    animation: ctaShine 3s ease-in-out infinite;
     pointer-events: none;
   }
 
   @keyframes ctaShine {
-    0%, 55% { left: -60%; opacity: 0; }
-    65%     { opacity: 1; }
+    0%, 50% { left: -60%; opacity: 0; }
+    62%     { opacity: 1; }
     100%    { left: 145%; opacity: 0; }
   }
 
   @keyframes ctaPulse {
-    0%, 100% { transform: scale(1); box-shadow: 0 7px 0 var(--gold-3), 0 14px 28px rgba(145, 92, 12, 0.26), 0 0 0 0 rgba(255, 226, 112, 0.45); }
-    50%      { transform: scale(1.038); box-shadow: 0 7px 0 var(--gold-3), 0 16px 32px rgba(145, 92, 12, 0.34), 0 0 22px 6px rgba(255, 226, 112, 0.58); }
+    0%, 100% {
+      transform: scale(1);
+      box-shadow: 0 9px 0 var(--gold-3), 0 18px 36px rgba(145, 92, 12, 0.32), 0 0 0 0 rgba(255, 226, 112, 0.55);
+    }
+    50% {
+      transform: scale(1.045);
+      box-shadow: 0 9px 0 var(--gold-3), 0 20px 38px rgba(145, 92, 12, 0.42), 0 0 28px 8px rgba(255, 226, 112, 0.72);
+    }
   }
 
-  /* Celebration burst layer for Start Fireworks */
+  /* Fireworks / Burst Layer */
   .burst-layer {
     position: fixed;
     inset: 0;
-    pointer-events: none;
     z-index: 80;
     overflow: hidden;
   }
 
   .burst-spark {
     position: fixed;
-    font-size: clamp(1.35rem, 3.4vw, 2.4rem);
+    font-size: clamp(1.4rem, 3.6vw, 2.6rem);
     will-change: transform, opacity;
     animation: burstFly 1.05s cubic-bezier(0.16, 0.84, 0.32, 1) forwards;
   }
@@ -348,18 +445,18 @@
   @keyframes burstFly {
     0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(0deg); }
     16%  { opacity: 1; }
-    100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.25) rotate(var(--rot)); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.3) rotate(var(--rot)); }
   }
 
   .burst-medallion {
     position: fixed;
-    width: clamp(54px, 9.5vw, 82px);
-    height: clamp(54px, 9.5vw, 82px);
+    width: clamp(56px, 9.8vw, 84px);
+    height: clamp(56px, 9.8vw, 84px);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: clamp(1.85rem, 4.4vw, 2.8rem);
+    font-size: clamp(1.9rem, 4.5vw, 2.9rem);
     border: 3.5px solid #ffffff;
     box-shadow: 0 0 0 3px #fde047, 0 10px 22px rgba(59, 7, 100, 0.28);
     will-change: transform, opacity;
@@ -370,210 +467,40 @@
     0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.25) rotate(0deg); }
     15%  { opacity: 1; }
     65%  { opacity: 1; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.15) rotate(var(--rot)); }
-    100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty) + 28px)) scale(0.85) rotate(var(--rot)); }
-  }
-
-  .corner-btn.left { left: max(14px, env(safe-area-inset-left)); }
-  .corner-btn.right { right: max(14px, env(safe-area-inset-right)); }
-
-  .corner-btn.muted {
-    background: #f6dfe4;
-    border-color: #d995a7;
+    100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty) + 30px)) scale(0.85) rotate(var(--rot)); }
   }
 
   /* =========================================================
-     1. STARTSEITE (#screen-intro)
-     ========================================================= */
-  #screen-intro {
-    align-items: center;
-    justify-content: center;
-    gap: clamp(16px, 3dvh, 30px);
-    padding: clamp(16px, 3vw, 32px);
-    padding-top: max(76px, env(safe-area-inset-top));
-    padding-bottom: max(22px, env(safe-area-inset-bottom));
-    overflow: hidden;
-  }
-
-  .intro-ambient {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 1;
-  }
-
-  .amb-float {
-    position: absolute;
-    font-size: clamp(1.4rem, 3.2vw, 2.3rem);
-    opacity: 0;
-    animation: ambDrift var(--dur, 7s) ease-in-out infinite;
-    animation-delay: var(--del, 0s);
-  }
-
-  @keyframes ambDrift {
-    0%   { opacity: 0; transform: translateY(20px) scale(0.8); }
-    25%  { opacity: 0.72; }
-    50%  { opacity: 0.9; transform: translateY(-20px) scale(1.1); }
-    75%  { opacity: 0.65; }
-    100% { opacity: 0; transform: translateY(-50px) scale(0.8); }
-  }
-
-  .intro-header {
-    position: relative;
-    z-index: 4;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .intro-title {
-    margin: 0;
-    font-size: clamp(2.5rem, 7.6vw, 4.5rem);
-    font-weight: 900;
-    line-height: 1.04;
-    color: #fffbe8;
-    letter-spacing: 0.01em;
-    text-shadow:
-      0 4px 0 #7c52b8,
-      0 7px 0 #55328a,
-      0 12px 24px rgba(68, 38, 112, 0.28);
-  }
-
-  .intro-sub {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: center;
-    background: rgba(102, 70, 150, 0.86);
-    border: 3px solid #ffe270;
-    color: #fffbe8;
-    font-size: clamp(1rem, 2.4vw, 1.32rem);
-    font-weight: 800;
-    padding: 8px 22px;
-    border-radius: 999px;
-    box-shadow: 0 6px 16px rgba(68, 38, 112, 0.22);
-  }
-
-  /* Animated preview tower on intro screen */
-  .intro-tower-wrap {
-    position: relative;
-    z-index: 4;
-    width: min(86vw, 440px);
-    height: min(38dvh, 290px);
-    min-height: 190px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    animation: towerFloat 3.8s ease-in-out infinite;
-  }
-
-  @keyframes towerFloat {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-9px); }
-  }
-
-  .intro-tower-stage {
-    position: relative;
-    width: 100%;
-    height: 100%;
-  }
-
-  .preview-tile {
-    position: absolute;
-    border-radius: 16px;
-    background: var(--tile-free-bg);
-    border: 3.5px solid var(--tile-free-border);
-    box-shadow:
-      0 6px 0 var(--tile-free-edge),
-      0 12px 20px rgba(68, 48, 34, 0.20),
-      inset 0 2px 0 rgba(255, 255, 255, 0.9);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-    transition: transform 0.5s ease;
-  }
-
-  .preview-tile.z1 {
-    border-color: #d7be8e;
-    box-shadow:
-      0 7px 0 #b8985f,
-      0 16px 26px rgba(68, 48, 34, 0.24),
-      inset 0 2px 0 rgba(255, 255, 255, 0.95);
-  }
-
-  .preview-tile.glow {
-    border-color: #f5b335;
-    background: linear-gradient(155deg, #fffdf0 0%, #fff1b8 100%);
-    box-shadow:
-      0 0 0 5px rgba(255, 210, 80, 0.55),
-      0 7px 0 #c78316,
-      0 16px 28px rgba(199, 131, 22, 0.28);
-  }
-
-  .intro-cta-wrap {
-    position: relative;
-    z-index: 5;
-    width: min(88vw, 440px);
-  }
-
-  .btn-gold-big {
-    width: 100%;
-    min-height: clamp(78px, 9.5dvh, 98px);
-    padding: 16px 28px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, var(--gold-1) 0%, var(--gold-2) 100%);
-    border: 4px solid #fff7cf;
-    color: #3b1f05;
-    font-size: clamp(1.45rem, 3.8vw, 2.05rem);
-    font-weight: 900;
-    box-shadow: 0 7px 0 var(--gold-3), 0 14px 28px rgba(145, 92, 12, 0.26);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-  }
-
-  .btn-gold-big:active {
-    transform: translateY(4px) scale(0.98);
-    box-shadow: 0 3px 0 var(--gold-3);
-  }
-
-  .btn-gold-pulse {
-    animation: ctaPulse 2.2s ease-in-out infinite;
-  }
-
-  @keyframes ctaPulse {
-    0%, 100% { transform: scale(1); }
-    50%      { transform: scale(1.03); }
-  }
-
-  /* =========================================================
-     2. HAUPTMENÜ (#screen-setup)
+     2. HAUPTMENÜ (#screen-setup) — GRÖSSER & FARBENFROHER
      ========================================================= */
   #screen-setup {
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     overflow-y: auto;
-    padding: clamp(16px, 3vw, 32px);
-    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+    padding: clamp(16px, 2.8vw, 34px);
+    padding-top: max(20px, env(safe-area-inset-top));
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+    background:
+      radial-gradient(circle at 8% 10%, rgba(192, 132, 252, 0.56) 0%, transparent 44%),
+      radial-gradient(circle at 92% 14%, rgba(251, 191, 36, 0.58) 0%, transparent 45%),
+      radial-gradient(circle at 88% 88%, rgba(52, 211, 153, 0.56) 0%, transparent 46%),
+      radial-gradient(circle at 12% 88%, rgba(96, 165, 250, 0.56) 0%, transparent 45%),
+      linear-gradient(140deg, #e0c3fc 0%, #fbcfe8 28%, #fde68a 58%, #a7f3d0 84%, #bae6fd 100%);
   }
 
   .menu-card {
     width: 100%;
-    max-width: 780px;
-    background: rgba(255, 252, 245, 0.94);
-    border: 3.5px solid #d5c1ea;
-    border-radius: 34px;
-    padding: clamp(20px, 3.4vw, 36px);
+    max-width: 1120px;
+    margin: auto;
+    background: linear-gradient(155deg, rgba(255, 240, 200, 0.96) 0%, rgba(253, 224, 240, 0.96) 50%, rgba(216, 238, 255, 0.96) 100%);
+    border: 4.5px solid #c09de8;
+    border-radius: 38px;
+    padding: clamp(24px, 4vw, 48px);
     box-shadow: var(--shadow-soft);
     display: flex;
     flex-direction: column;
-    gap: clamp(18px, 2.8dvh, 28px);
+    gap: clamp(22px, 3dvh, 32px);
   }
 
   .menu-top {
@@ -581,31 +508,36 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 16px;
+    padding: clamp(16px, 2.4vw, 24px);
+    border-radius: 26px;
+    background: linear-gradient(135deg, #e7d1fd 0%, #fef0b8 54%, #ccf5e0 100%);
+    border: 3px solid #c9afea;
   }
 
   .menu-title {
     margin: 0;
-    font-size: clamp(1.8rem, 4.2vw, 2.6rem);
+    font-size: clamp(2.25rem, 5.4vw, 3.4rem);
     font-weight: 900;
     color: var(--ink);
   }
 
   .menu-sub {
-    margin: 4px 0 0;
-    font-size: clamp(0.98rem, 2.2vw, 1.18rem);
-    font-weight: 700;
+    margin: 6px 0 0;
+    font-size: clamp(1.12rem, 2.5vw, 1.42rem);
+    font-weight: 800;
     color: var(--ink-soft);
   }
 
   .pill-btn {
-    min-height: 54px;
-    padding: 8px 18px;
+    min-height: 62px;
+    padding: 12px 24px;
     border-radius: 999px;
-    background: #efe7fb;
-    border: 2.5px solid #c3ace6;
-    font-size: 1rem;
-    font-weight: 800;
+    background: linear-gradient(180deg, #fff5c2 0%, #ffe285 100%);
+    border: 3px solid #dfa43b;
+    font-size: clamp(1.06rem, 2.2vw, 1.24rem);
+    font-weight: 900;
+    box-shadow: 0 4px 0 rgba(186, 126, 20, 0.35);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -614,18 +546,18 @@
 
   .size-label {
     margin: 0;
-    font-size: clamp(1.18rem, 2.6vw, 1.42rem);
+    font-size: clamp(1.38rem, 3vw, 1.82rem);
     font-weight: 900;
     color: var(--ink);
   }
 
   .size-options {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-    gap: clamp(10px, 1.8vw, 16px);
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: clamp(12px, 2vw, 20px);
   }
 
-  @media (max-width: 560px) {
+  @media (max-width: 640px) {
     .size-options {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -635,79 +567,49 @@
   }
 
   .size-btn {
-    min-height: clamp(102px, 14dvh, 134px);
-    padding: 16px 14px;
-    border-radius: 26px;
-    border: 4px solid transparent;
+    min-height: clamp(144px, 17dvh, 188px);
+    padding: 20px 16px;
+    border-radius: 30px;
+    border: 4.5px solid transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    box-shadow: 0 5px 0 rgba(68, 48, 34, 0.14);
+    gap: 8px;
+    text-align: center;
+    box-shadow: 0 7px 0 rgba(68, 48, 34, 0.16);
   }
 
-  .size-btn.s-small {
-    background: #d8f3e3;
-    border-color: #7cc496;
-  }
-
-  .size-btn.s-medium {
-    background: #d9ecfd;
-    border-color: #7cb0df;
-  }
-
-  .size-btn.s-tower {
-    background: #fdecc8;
-    border-color: #dfb062;
-  }
-
-  .size-btn.s-large {
-    background: #fce4ec;
-    border-color: #e091b2;
-  }
-
-  .size-btn.s-giant {
-    background: #ede7f6;
-    border-color: #a48dd1;
-  }
+  .size-btn.s-small  { background: linear-gradient(160deg, #d7f8e3 0%, #b5ecc9 100%); border-color: #5eb880; }
+  .size-btn.s-medium { background: linear-gradient(160deg, #d6ecff 0%, #b0d9ff 100%); border-color: #5da1e0; }
+  .size-btn.s-large  { background: linear-gradient(160deg, #fff0c2 0%, #fddb86 100%); border-color: #d99f36; }
+  .size-btn.s-tower  { background: linear-gradient(160deg, #ffe0ec 0%, #fdbdd8 100%); border-color: #dc7aa4; }
+  .size-btn.s-giant  { background: linear-gradient(160deg, #ebe1ff 0%, #d4beff 100%); border-color: #9370d6; }
 
   .size-btn.selected {
-    border-color: #6a45b0 !important;
-    box-shadow: 0 0 0 5px rgba(106, 69, 176, 0.28), 0 6px 0 #52328f;
-    transform: translateY(-2px);
+    border-color: var(--accent-purple) !important;
+    box-shadow: 0 0 0 6px rgba(106, 69, 176, 0.34), 0 8px 0 #52328f;
+    transform: translateY(-4px);
   }
 
-  .size-btn .sb-ico {
-    font-size: clamp(1.7rem, 3.6vw, 2.2rem);
-    line-height: 1;
-  }
-
-  .size-btn .sb-name {
-    font-size: clamp(1.28rem, 2.8vw, 1.55rem);
-    font-weight: 900;
-    color: var(--ink);
-  }
-
-  .size-btn .sb-info {
-    font-size: clamp(0.92rem, 2vw, 1.08rem);
-    font-weight: 800;
-    color: var(--ink-soft);
-  }
+  .size-btn .sb-ico { font-size: clamp(2.3rem, 4.8vw, 3.2rem); line-height: 1; pointer-events: none; }
+  .size-btn .sb-name { font-size: clamp(1.52rem, 3.4vw, 2rem); font-weight: 900; color: var(--ink); pointer-events: none; }
+  .size-btn .sb-info { font-size: clamp(0.98rem, 2.2vw, 1.2rem); font-weight: 800; color: var(--ink-soft); pointer-events: none; }
 
   .menu-note {
     text-align: center;
-    font-size: clamp(0.95rem, 2.1vw, 1.12rem);
-    font-weight: 700;
-    color: var(--ink-soft);
-    background: #f5efe6;
-    border-radius: 18px;
-    padding: 12px 16px;
-    border: 2px solid #e4d8c8;
+    font-size: clamp(1.08rem, 2.4vw, 1.32rem);
+    font-weight: 800;
+    color: var(--ink);
+    background: linear-gradient(135deg, #fff4cc 0%, #e6f7ee 52%, #efe4fc 100%);
+    border-radius: 22px;
+    padding: 16px 22px;
+    border: 3px solid #d5c1ea;
+    line-height: 1.45;
   }
 
   /* =========================================================
-     3. SPIELFELD (#screen-game)
+     3. SPIELFELD (#screen-game) — SANFT FARBIG & KONTRASTREICH
      ========================================================= */
   #screen-game {
     padding: clamp(8px, 1.5vw, 16px);
@@ -715,6 +617,12 @@
     padding-bottom: max(10px, env(safe-area-inset-bottom));
     gap: clamp(8px, 1.4dvh, 14px);
     overflow: hidden;
+    background:
+      radial-gradient(circle at 10% 10%, rgba(196, 165, 248, 0.56) 0%, transparent 45%),
+      radial-gradient(circle at 90% 12%, rgba(253, 214, 138, 0.58) 0%, transparent 45%),
+      radial-gradient(circle at 86% 88%, rgba(154, 232, 192, 0.56) 0%, transparent 46%),
+      radial-gradient(circle at 14% 88%, rgba(156, 214, 250, 0.56) 0%, transparent 45%),
+      linear-gradient(145deg, #e7d9fb 0%, #fde6d8 48%, #d2f3e6 100%);
   }
 
   .game-bar {
@@ -724,11 +632,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    background: rgba(255, 252, 245, 0.94);
-    border: 3px solid #d5c1ea;
-    border-radius: 22px;
-    padding: 8px 12px;
-    box-shadow: 0 6px 18px rgba(68, 48, 34, 0.10);
+    background: linear-gradient(135deg, #fff3cc 0%, #fde6f2 52%, #dff1ff 100%);
+    border: 3px solid #c9afea;
+    border-radius: 24px;
+    padding: 9px 14px;
+    box-shadow: 0 6px 18px rgba(68, 38, 112, 0.14);
   }
 
   .bar-group {
@@ -739,13 +647,13 @@
   }
 
   .bar-btn {
-    min-height: 54px;
-    padding: 8px 15px;
+    min-height: 56px;
+    padding: 8px 16px;
     border-radius: 16px;
-    font-size: clamp(0.95rem, 2vw, 1.12rem);
+    font-size: clamp(0.98rem, 2.1vw, 1.14rem);
     font-weight: 900;
-    background: #efe7fb;
-    border: 2.5px solid #c3ace6;
+    background: #efe5fd;
+    border: 2.5px solid #bfa2ea;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -756,7 +664,7 @@
     background: linear-gradient(180deg, #fff0a8 0%, #ffd55c 100%);
     border-color: #d69820;
     color: #3b2004;
-    padding: 8px 18px;
+    padding: 8px 20px;
     box-shadow: 0 3px 0 #b97d10;
   }
 
@@ -766,40 +674,49 @@
   }
 
   .bar-btn.icon-only {
-    width: 54px;
+    width: 56px;
     padding: 0;
-    font-size: 1.35rem;
+    font-size: 1.4rem;
+  }
+
+  .bar-btn.muted {
+    background: #f6dfe4;
+    border-color: #d995a7;
   }
 
   .progress-pill {
-    min-height: 54px;
-    padding: 8px 18px;
+    min-height: 56px;
+    padding: 8px 20px;
     border-radius: 16px;
-    background: #e4f4eb;
-    border: 2.5px solid #82c49c;
-    font-size: clamp(1rem, 2.2vw, 1.2rem);
+    background: #d8f5e4;
+    border: 2.5px solid #6ec091;
+    font-size: clamp(1.04rem, 2.3vw, 1.24rem);
     font-weight: 900;
-    color: #1c3d29;
+    color: #163b26;
     display: inline-flex;
     align-items: center;
     gap: 8px;
   }
 
-  /* Board container */
   .board-wrap {
     flex: 1 1 auto;
     min-height: 0;
     width: 100%;
-    background: rgba(255, 250, 240, 0.72);
-    border: 3px solid #e0d2be;
-    border-radius: 28px;
-    box-shadow: inset 0 2px 10px rgba(68, 48, 34, 0.06), 0 8px 24px rgba(68, 48, 34, 0.08);
+    background:
+      radial-gradient(circle at 18% 16%, rgba(166, 214, 250, 0.45) 0%, transparent 48%),
+      radial-gradient(circle at 82% 20%, rgba(253, 216, 152, 0.46) 0%, transparent 48%),
+      radial-gradient(circle at 78% 82%, rgba(164, 232, 198, 0.45) 0%, transparent 48%),
+      radial-gradient(circle at 20% 84%, rgba(212, 186, 250, 0.45) 0%, transparent 48%),
+      linear-gradient(150deg, #dff0fb 0%, #f5ebd8 50%, #e4f6ea 100%);
+    border: 3.5px solid #c7b1e3;
+    border-radius: 30px;
+    box-shadow: inset 0 3px 14px rgba(68, 48, 84, 0.10), 0 10px 26px rgba(68, 48, 84, 0.12);
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
     overflow: hidden;
-    padding: clamp(10px, 1.8vmin, 20px);
+    padding: clamp(8px, 1.6vmin, 18px);
   }
 
   .tower-stage {
@@ -807,11 +724,10 @@
     flex: 0 0 auto;
   }
 
-  /* Individual Mahjong Tile */
   .mj-tile {
     position: absolute;
     padding: 0;
-    border-radius: clamp(12px, 1.8vmin, 20px);
+    border-radius: clamp(8px, 1.4vmin, 18px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -826,13 +742,12 @@
     will-change: transform, opacity;
   }
 
-  /* Free (clickable) tile: bright, crisp, inviting */
   .mj-tile.free {
     background: var(--tile-free-bg);
-    border: 4px solid var(--tile-free-border);
+    border: 3px solid var(--tile-free-border);
     box-shadow:
-      0 var(--edge-h, 7px) 0 var(--tile-free-edge),
-      0 calc(var(--edge-h, 7px) + 6px) 16px rgba(68, 48, 34, 0.22),
+      0 var(--edge-h, 6px) 0 var(--tile-free-edge),
+      0 calc(var(--edge-h, 6px) + 5px) 14px rgba(68, 48, 34, 0.22),
       inset 0 2px 0 rgba(255, 255, 255, 0.95);
     cursor: pointer;
     filter: none;
@@ -842,47 +757,48 @@
     filter: drop-shadow(0 2px 3px rgba(44, 36, 32, 0.18));
   }
 
-  /* Layer-specific warm edge tints so stacked depth pops clearly */
-  .mj-tile.free[data-z="1"] {
-    border-color: #d6b67d;
+  .mj-tile.blocked {
+    background: var(--tile-blocked-bg);
+    border: 2.5px solid var(--tile-blocked-border);
     box-shadow:
-      0 var(--edge-h, 7px) 0 #b89352,
-      0 calc(var(--edge-h, 7px) + 10px) 22px rgba(68, 48, 34, 0.28),
-      inset 0 2px 0 rgba(255, 255, 255, 0.95);
-  }
-
-  .mj-tile.free[data-z="2"] {
-    border-color: #cc9d58;
-    box-shadow:
-      0 var(--edge-h, 7px) 0 #a87b39,
-      0 calc(var(--edge-h, 7px) + 14px) 26px rgba(68, 48, 34, 0.34),
-      inset 0 2px 0 rgba(255, 255, 255, 0.95);
-  }
-
-  .mj-tile.free[data-z="3"] {
-    border-color: #c2883f;
-    box-shadow:
-      0 var(--edge-h, 7px) 0 #946326,
-      0 calc(var(--edge-h, 7px) + 18px) 30px rgba(68, 48, 34, 0.40),
-      inset 0 2px 0 rgba(255, 255, 255, 0.95);
+      0 var(--edge-h, 5px) 0 var(--tile-blocked-edge),
+      0 calc(var(--edge-h, 5px) + 3px) 8px rgba(44, 36, 32, 0.16);
+    cursor: default;
+    filter: brightness(0.86) saturate(0.62);
   }
 
   .mj-tile.blocked .mj-emoji {
-    opacity: 0.62;
+    opacity: 0.56;
   }
 
-  /* Selected tile: bright golden highlight */
+  .mj-tile.free[data-z="1"] {
+    border-color: #d6b67d;
+    box-shadow: 0 var(--edge-h, 6px) 0 #b89352, 0 calc(var(--edge-h, 6px) + 8px) 18px rgba(68, 48, 34, 0.28), inset 0 2px 0 rgba(255,255,255,0.95);
+  }
+  .mj-tile.free[data-z="2"] {
+    border-color: #cc9d58;
+    box-shadow: 0 var(--edge-h, 6px) 0 #a87b39, 0 calc(var(--edge-h, 6px) + 11px) 22px rgba(68, 48, 34, 0.34), inset 0 2px 0 rgba(255,255,255,0.95);
+  }
+  .mj-tile.free[data-z="3"] {
+    border-color: #c2883f;
+    box-shadow: 0 var(--edge-h, 6px) 0 #946326, 0 calc(var(--edge-h, 6px) + 14px) 26px rgba(68, 48, 34, 0.38), inset 0 2px 0 rgba(255,255,255,0.95);
+  }
+  .mj-tile.free[data-z="4"] {
+    border-color: #d97706;
+    background: linear-gradient(155deg, #fffdf0 0%, #fff0bd 100%);
+    box-shadow: 0 var(--edge-h, 6px) 0 #b45309, 0 calc(var(--edge-h, 6px) + 18px) 30px rgba(180, 83, 9, 0.36), inset 0 2px 0 rgba(255,255,255,0.98);
+  }
+
   .mj-tile.selected {
     background: linear-gradient(155deg, #fffde6 0%, #ffea8a 100%) !important;
     border-color: #e69500 !important;
-    transform: translateY(-6px) scale(1.05);
+    transform: translateY(-6px) scale(1.07);
     box-shadow:
-      0 0 0 5px rgba(245, 179, 53, 0.65),
-      0 calc(var(--edge-h, 7px) + 5px) 0 #c77d00,
-      0 calc(var(--edge-h, 7px) + 16px) 28px rgba(199, 125, 0, 0.35) !important;
+      0 0 0 5px rgba(245, 179, 53, 0.68),
+      0 calc(var(--edge-h, 6px) + 5px) 0 #c77d00,
+      0 calc(var(--edge-h, 6px) + 14px) 26px rgba(199, 125, 0, 0.36) !important;
   }
 
-  /* Hint pulse: gentle golden glow on a matching free pair */
   .mj-tile.hint {
     animation: hintPulse 0.95s ease-in-out infinite;
     border-color: #e69500 !important;
@@ -890,23 +806,10 @@
   }
 
   @keyframes hintPulse {
-    0%, 100% {
-      transform: scale(1);
-      box-shadow:
-        0 0 0 4px rgba(245, 179, 53, 0.50),
-        0 var(--edge-h, 7px) 0 #c78316,
-        0 12px 20px rgba(199, 131, 22, 0.25);
-    }
-    50% {
-      transform: translateY(-4px) scale(1.05);
-      box-shadow:
-        0 0 0 9px rgba(255, 210, 64, 0.78),
-        0 calc(var(--edge-h, 7px) + 4px) 0 #c78316,
-        0 16px 26px rgba(199, 131, 22, 0.38);
-    }
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 4px rgba(245, 179, 53, 0.5), 0 var(--edge-h, 6px) 0 #c78316; }
+    50%      { transform: translateY(-4px) scale(1.07); box-shadow: 0 0 0 9px rgba(255, 210, 64, 0.8), 0 calc(var(--edge-h, 6px) + 4px) 0 #c78316; }
   }
 
-  /* Wrong pair gentle wobble */
   .mj-tile.shake {
     animation: gentleShake 0.42s ease;
     border-color: #d97777 !important;
@@ -915,22 +818,23 @@
 
   @keyframes gentleShake {
     0%, 100% { transform: translateX(0); }
-    20% { transform: translateX(-7px) rotate(-2deg); }
-    45% { transform: translateX(7px) rotate(2deg); }
+    20% { transform: translateX(-6px) rotate(-2deg); }
+    45% { transform: translateX(6px) rotate(2deg); }
     70% { transform: translateX(-4px) rotate(-1deg); }
   }
 
-  /* Matched pair fade & lift away */
   .mj-tile.matched {
     background: var(--ok-bg) !important;
     border-color: var(--ok) !important;
-    box-shadow:
-      0 0 0 6px rgba(47, 158, 86, 0.45),
-      0 8px 22px rgba(47, 158, 86, 0.32) !important;
+    box-shadow: 0 0 0 6px rgba(47, 158, 86, 0.45), 0 8px 22px rgba(47, 158, 86, 0.32) !important;
     transform: translateY(-28px) scale(1.12);
     opacity: 0;
     pointer-events: none;
-    transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.48s ease, background 0.15s ease, border-color 0.15s ease;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  }
+
+  .mj-tile.removed {
+    display: none;
   }
 
   .mj-emoji {
@@ -938,16 +842,14 @@
     align-items: center;
     justify-content: center;
     line-height: 1;
-    pointer-events: none;
   }
 
-  /* Soft bottom feedback toast (e.g. for Hint / Shuffle) */
   .toast {
     position: fixed;
     left: 50%;
     bottom: max(18px, env(safe-area-inset-bottom));
     transform: translateX(-50%) translateY(20px);
-    background: rgba(59, 44, 84, 0.92);
+    background: rgba(59, 44, 84, 0.94);
     color: #fffbe8;
     font-size: clamp(1rem, 2.3vw, 1.2rem);
     font-weight: 800;
@@ -956,8 +858,7 @@
     border: 3px solid #ffe270;
     box-shadow: 0 10px 24px rgba(44, 30, 68, 0.28);
     opacity: 0;
-    pointer-events: none;
-    z-index: 50;
+    z-index: 60;
     transition: opacity 0.24s ease, transform 0.24s ease;
     white-space: nowrap;
   }
@@ -968,7 +869,7 @@
   }
 
   /* =========================================================
-     4. GEWINN-BILDSCHIRM (#win-modal)
+     4. GEWINN-MODAL (#win-modal)
      ========================================================= */
   .win-modal {
     display: none;
@@ -980,27 +881,26 @@
     align-items: center;
     justify-content: center;
     padding: 20px;
+    pointer-events: none;
   }
 
   .win-modal.open {
     display: flex;
+    pointer-events: auto;
     animation: fadeIn 0.3s ease;
   }
 
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
   .win-card {
     position: relative;
     z-index: 2;
-    max-width: 540px;
+    max-width: 560px;
     width: 100%;
-    background: linear-gradient(155deg, #fff8dc 0%, #fdebf2 52%, #e6f4ff 100%);
+    background: linear-gradient(155deg, #fff5d0 0%, #fde4f0 52%, #dff2ff 100%);
     border: 4.5px solid #e0a63a;
     border-radius: 34px;
-    padding: clamp(24px, 4vw, 38px);
+    padding: clamp(24px, 4vw, 40px);
     text-align: center;
     box-shadow: 0 18px 44px rgba(44, 30, 52, 0.32);
     display: flex;
@@ -1009,54 +909,33 @@
     animation: popIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  @keyframes popIn {
-    from { transform: scale(0.78); opacity: 0; }
-    to   { transform: scale(1); opacity: 1; }
-  }
+  @keyframes popIn { from { transform: scale(0.78); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-  .win-stars {
-    font-size: clamp(2.8rem, 7vw, 4rem);
-    line-height: 1;
-  }
-
-  .win-title {
-    margin: 0;
-    font-size: clamp(1.9rem, 4.5vw, 2.6rem);
-    font-weight: 900;
-    color: var(--ink);
-  }
-
+  .win-stars { font-size: clamp(2.8rem, 7vw, 4rem); line-height: 1; }
+  .win-title { margin: 0; font-size: clamp(1.9rem, 4.5vw, 2.7rem); font-weight: 900; color: var(--ink); }
   .win-text {
     margin: 0;
-    font-size: clamp(1.12rem, 2.5vw, 1.32rem);
+    font-size: clamp(1.12rem, 2.5vw, 1.35rem);
     font-weight: 800;
     color: var(--ink-soft);
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.85);
     border: 2.5px solid #e4cc92;
     border-radius: 18px;
     padding: 12px 16px;
   }
-
-  .win-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
+  .win-actions { display: flex; flex-direction: column; gap: 12px; }
   .btn-win-menu {
     min-height: 64px;
     border-radius: 999px;
     background: #efe7fb;
     border: 3px solid #bfa4e8;
-    font-size: clamp(1.15rem, 2.6vw, 1.32rem);
+    font-size: clamp(1.15rem, 2.6vw, 1.34rem);
     font-weight: 900;
   }
 
-  /* Confetti Layer */
   .confetti-layer {
     position: fixed;
     inset: 0;
-    pointer-events: none;
     overflow: hidden;
     z-index: 65;
   }
@@ -1082,114 +961,121 @@
 <div id="burst-layer" class="burst-layer" aria-hidden="true"></div>
 
 <!-- ==================== 1. STARTSEITE ==================== -->
-<section id="screen-intro" class="screen active" aria-label="Startseite">
+<section id="screen-intro" class="screen active" aria-label="Mahjong Startseite">
+  <div class="intro-bg-blobs" aria-hidden="true">
+    <div class="bg-blob" style="width:42vw;height:42vw;background:#c4b5fd;top:-10vw;left:-10vw;--bdur:14s;--bx:60px;--by:40px;"></div>
+    <div class="bg-blob" style="width:38vw;height:38vw;background:#fde047;top:8vw;right:-10vw;--bdur:17s;--bx:-50px;--by:50px;"></div>
+    <div class="bg-blob" style="width:40vw;height:40vw;background:#f9a8d4;bottom:-12vw;left:18vw;--bdur:19s;--bx:45px;--by:-45px;"></div>
+    <div class="bg-blob" style="width:36vw;height:36vw;background:#6ee7b7;bottom:-8vw;right:4vw;--bdur:15s;--bx:-40px;--by:-50px;"></div>
+  </div>
   <div id="intro-ambient" class="intro-ambient" aria-hidden="true"></div>
-  <button type="button" id="btn-intro-sound" class="corner-btn left" aria-label="Ton umschalten">🔊</button>
-  <button type="button" id="btn-intro-fs" class="corner-btn right" aria-label="Vollbild">⛶</button>
+
+  <button type="button" id="btn-intro-sound" class="corner-btn left" data-action="toggle-sound" aria-label="Ton umschalten">🔊</button>
+  <button type="button" id="btn-intro-fs" class="corner-btn right" data-action="toggle-fs" aria-label="Vollbild">⛶</button>
 
   <div class="intro-header">
     <h1 class="intro-title">
       <span class="title-star" aria-hidden="true">⭐</span>
-      <span>Bilder-Turm</span>
+      <span>Mahjong</span>
       <span class="title-star s2" aria-hidden="true">⭐</span>
     </h1>
     <div class="intro-sub">
-      <span>🧩 Große Bilder</span><span>·</span><span>🧘 Ohne Zeitdruck</span><span>·</span><span>✨ Solo-Mahjong</span>
+      <span>🔺 Echte Pyramide</span><span>·</span><span>🧩 20–100 Steine</span><span>·</span><span>🧘 Ohne Zeitdruck</span>
     </div>
   </div>
 
-  <div id="intro-tower-wrap" class="intro-tower-wrap" role="button" tabindex="0" aria-label="Weiter zum Menü">
+  <div id="intro-tower-wrap" class="intro-tower-wrap" data-action="intro-play" role="button" tabindex="0" aria-label="Weiter zum Mahjong Menü">
     <div id="intro-tower-stage" class="intro-tower-stage"></div>
   </div>
 
   <div class="intro-cta-wrap">
-    <button type="button" id="btn-intro-play" class="btn-gold-big btn-gold-pulse">▶ Spielen</button>
+    <button type="button" id="btn-intro-play" class="btn-gold-big btn-gold-pulse" data-action="intro-play">▶ Spielen</button>
   </div>
 </section>
 
 <!-- ==================== 2. HAUPTMENÜ ==================== -->
-<section id="screen-setup" class="screen" aria-label="Hauptmenü">
+<section id="screen-setup" class="screen" aria-label="Mahjong Einstellungen">
   <div class="menu-card">
     <div class="menu-top">
       <div>
-        <h1 class="menu-title">🏛️ Bilder-Turm</h1>
-        <p class="menu-sub">Finde und entferne immer zwei gleiche, freie Bilder</p>
+        <h1 class="menu-title">🏛️ Mahjong</h1>
+        <p class="menu-sub">Wähle deine Pyramide – immer mit klaren, großen Symbolen</p>
       </div>
-      <button type="button" id="btn-back-intro" class="pill-btn">✨ Startseite</button>
+      <button type="button" id="btn-back-intro" class="pill-btn" data-action="to-intro">✨ Startseite</button>
     </div>
 
     <div>
-      <h2 class="size-label">Wähle deine Turm-Größe:</h2>
-      <div class="size-options" role="group" aria-label="Turm-Größe" style="margin-top: 14px;">
-        <button type="button" class="size-btn s-small selected" data-size="small">
+      <h2 class="size-label">Wähle deine Pyramiden-Größe:</h2>
+      <div class="size-options" role="group" aria-label="Pyramiden-Größe" style="margin-top: 16px;">
+        <button type="button" class="size-btn s-small selected" data-action="select-size" data-size="small">
           <span class="sb-ico">🌱</span>
           <span class="sb-name">Klein</span>
-          <span class="sb-info">12 Steine · 6 Paare · 2 Lagen</span>
+          <span class="sb-info">20 Steine · 10 Paare · 2 Lagen</span>
         </button>
-        <button type="button" class="size-btn s-medium" data-size="medium">
+        <button type="button" class="size-btn s-medium" data-action="select-size" data-size="medium">
           <span class="sb-ico">🌿</span>
           <span class="sb-name">Mittel</span>
-          <span class="sb-info">16 Steine · 8 Paare · 2 Lagen</span>
-        </button>
-        <button type="button" class="size-btn s-tower" data-size="tower">
-          <span class="sb-ico">🏛️</span>
-          <span class="sb-name">Turm</span>
-          <span class="sb-info">24 Steine · 12 Paare · 3 Lagen</span>
-        </button>
-        <button type="button" class="size-btn s-large" data-size="large">
-          <span class="sb-ico">🏰</span>
-          <span class="sb-name">Groß</span>
           <span class="sb-info">36 Steine · 18 Paare · 3 Lagen</span>
         </button>
-        <button type="button" class="size-btn s-giant" data-size="giant">
+        <button type="button" class="size-btn s-large" data-action="select-size" data-size="large">
+          <span class="sb-ico">🏛️</span>
+          <span class="sb-name">Groß</span>
+          <span class="sb-info">60 Steine · 30 Paare · 4 Lagen</span>
+        </button>
+        <button type="button" class="size-btn s-tower" data-action="select-size" data-size="tower">
+          <span class="sb-ico">🏰</span>
+          <span class="sb-name">Turm</span>
+          <span class="sb-info">80 Steine · 40 Paare · 4 Lagen</span>
+        </button>
+        <button type="button" class="size-btn s-giant" data-action="select-size" data-size="giant">
           <span class="sb-ico">👑</span>
           <span class="sb-name">Riese</span>
-          <span class="sb-info">48 Steine · 24 Paare · 4 Lagen</span>
+          <span class="sb-info">100 Steine · 50 Paare · 5 Lagen</span>
         </button>
       </div>
     </div>
 
     <div class="menu-note">
       💡 <strong>Helle Steine</strong> kannst du antippen · <strong>Graue Steine</strong> sind noch verdeckt oder eingeklemmt.<br>
-      Jedes Spiel wird automatisch so gemischt, dass es <strong>immer lösbar</strong> ist.
+      Jede Pyramide wird automatisch so gemischt, dass sie <strong>immer lösbar</strong> ist.
     </div>
 
-    <button type="button" id="btn-start-game" class="btn-gold-big">▶ Spiel starten</button>
+    <button type="button" id="btn-start-game" class="btn-gold-big" data-action="start-game">▶ Spiel starten</button>
   </div>
 </section>
 
 <!-- ==================== 3. SPIELFELD ==================== -->
-<section id="screen-game" class="screen" aria-label="Mahjong-Spielfeld">
+<section id="screen-game" class="screen" aria-label="Mahjong Spielfeld">
   <div class="game-bar">
     <div class="bar-group">
-      <button type="button" id="btn-game-menu" class="bar-btn">☰ Menü</button>
-      <div id="progress-pill" class="progress-pill">⭐ Paare: 0 / 6</div>
+      <button type="button" id="btn-game-menu" class="bar-btn" data-action="to-menu">☰ Menü</button>
+      <div id="progress-pill" class="progress-pill">⭐ Paare: 0 / 10</div>
     </div>
 
     <div class="bar-group">
-      <button type="button" id="btn-hint" class="bar-btn tip-btn">💡 Tipp</button>
-      <button type="button" id="btn-game-sound" class="bar-btn icon-only" aria-label="Ton umschalten">🔊</button>
-      <button type="button" id="btn-game-fs" class="bar-btn icon-only" aria-label="Vollbild">⛶</button>
+      <button type="button" id="btn-hint" class="bar-btn tip-btn" data-action="hint">💡 Tipp</button>
+      <button type="button" id="btn-new" class="bar-btn" data-action="new-game">🔄 Neu</button>
+      <button type="button" id="btn-game-sound" class="bar-btn icon-only" data-action="toggle-sound" aria-label="Ton umschalten">🔊</button>
+      <button type="button" id="btn-game-fs" class="bar-btn icon-only" data-action="toggle-fs" aria-label="Vollbild">⛶</button>
     </div>
   </div>
 
   <div id="board-wrap" class="board-wrap">
-    <div id="tower-stage" class="tower-stage" role="grid" aria-label="Bilder-Turm"></div>
+    <div id="tower-stage" class="tower-stage" role="grid" aria-label="Mahjong Pyramide"></div>
   </div>
 </section>
 
-<!-- Soft Feedback Toast -->
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<!-- ==================== 4. GEWINN-BILDSCHIRM ==================== -->
+<!-- ==================== 4. GEWINN-MODAL ==================== -->
 <div id="win-modal" class="win-modal" role="dialog" aria-modal="true" aria-labelledby="win-title">
   <div class="win-card">
     <div class="win-stars" aria-hidden="true">🌟🏆🌟</div>
     <h2 id="win-title" class="win-title">Wunderbar geschafft!</h2>
-    <p id="win-text" class="win-text">Du hast alle Paare im Bilder-Turm gefunden.</p>
+    <p id="win-text" class="win-text">Du hast alle Mahjong-Paare abgeräumt!</p>
     <div class="win-actions">
-      <button type="button" id="btn-win-again" class="btn-gold-big" style="min-height:74px;font-size:1.38rem;">🔄 Nochmal spielen</button>
-      <button type="button" id="btn-win-menu" class="btn-win-menu">☰ Menü</button>
+      <button type="button" id="btn-win-again" class="btn-gold-big" data-action="new-game" style="min-height:76px;font-size:1.4rem;">🔄 Nochmal spielen</button>
+      <button type="button" id="btn-win-menu" class="btn-win-menu" data-action="to-menu">☰ Menü</button>
     </div>
   </div>
 </div>
@@ -1198,110 +1084,78 @@
 (function() {
   "use strict";
 
-  // Kuratierter Pool aus 69 eindeutigen, kontraststarken Alltags-Emojis (keine ähnlichen Paare!)
+  // 100 eindeutige, sofort erkennbare Alltags-Emojis (OHNE Schrift!)
   const EMOJI_POOL = [
-    "🍎", "🍐", "🍌", "🍓", "🍒", "🍇", "🍉", "🍍", "🍋", "🥕", "🌽", "🍄",
-    "🐶", "🐱", "🐰", "🐻", "🦁", "🐮", "🐷", "🐑", "🐘", "🦒", "🦆", "🦉",
-    "🐧", "🐸", "🐢", "🐟", "🦋", "🐞", "🐝",
-    "🌻", "🌹", "🌷", "🍀", "🌲",
-    "☀️", "🌙", "🌈", "⛄", "☂️",
-    "🥨", "🍞", "🧀", "🍳", "🍕", "🎂", "🍦", "☕",
-    "🚗", "🚂", "🚲", "🚜", "⛵", "✈️", "🎈",
-    "🏠", "🔑", "⏰", "🎁", "📖", "👓", "👑", "🎸", "🔔", "❤️", "💎", "🧸", "⚽"
+    "🍎","🍐","🍌","🍓","🍒","🍇","🍉","🍍","🍋","🍊","🥕","🌽","🍄","🎃",
+    "🐶","🐱","🐰","🐻","🐼","🦁","🐴","🐮","🐷","🐑","🐘","🦒","🦔","🦌",
+    "🐓","🦆","🦉","🐧","🐸","🐢","🐟","🐳","🦀","🐌","🦋","🐞","🐝",
+    "🌻","🌹","🌷","🍀","🌲","🌳","🌴","🌵","🍁",
+    "☀️","🌙","🌈","⛄","☂️",
+    "🥨","🍞","🧀","🍳","🍕","🎂","🧁","🍩","🍦","🍪","🍫","☕",
+    "🚗","🚌","🚂","🚲","🚜","⛵","✈️","🚀","🎈","⚓",
+    "🏠","⛪","🔑","⏰","🎁","✉️","📖","👓","👑","🎩","👟","🧤","🧦","🎒","🎀",
+    "🎸","🎺","🥁","🔔","🎹","❤️","💎","🧸","⚽"
   ];
 
-  /*
-   * Turm-Layouts in ganzzahligen Koordinaten (x, y, z):
-   * - x = Spalte, y = Zeile, z = Lage (0 = unten, 1 = mitte, 2 = oben)
-   * - Ein Stein (x, y, z) ist BLOCKIERT, wenn:
-   *   1. Ein noch liegender Stein auf Lage z+1 ihn ganz oder teilweise überdeckt (|dx| < 1 und |dy| < 1), ODER
-   *   2. Sowohl links (dx = -1, gleiche y, gleiche z) als auch rechts (dx = +1, gleiche y, gleiche z) ein Stein liegt.
-   */
+  // Hilfsfunktion für rechteckige Lagen
+  function rectLayer(x0, y0, cols, rows, z) {
+    const out = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        out.push({ x: x0 + c, y: y0 + r, z: z });
+      }
+    }
+    return out;
+  }
+
+  // 5 ECHTE STUFEN-PYRAMIDEN (20, 36, 60, 80, 100 Steine)
   const LAYOUTS = {
     small: {
       name: "Klein",
-      label: "12 Steine · 6 Paare",
       coords: [
-        // Lage 0: 4 × 2 = 8 Steine
-        {x:0, y:0, z:0}, {x:1, y:0, z:0}, {x:2, y:0, z:0}, {x:3, y:0, z:0},
-        {x:0, y:1, z:0}, {x:1, y:1, z:0}, {x:2, y:1, z:0}, {x:3, y:1, z:0},
-        // Lage 1: 2 × 2 = 4 Steine (mittig obenauf)
-        {x:1, y:0, z:1}, {x:2, y:0, z:1},
-        {x:1, y:1, z:1}, {x:2, y:1, z:1}
+        ...rectLayer(0, 0, 4, 4, 0),    // 16
+        ...rectLayer(1, 1, 2, 2, 1)     // +4 = 20 Steine (2 Lagen Pyramide)
       ]
     },
     medium: {
       name: "Mittel",
-      label: "16 Steine · 8 Paare",
       coords: [
-        // Lage 0: 4 × 3 = 12 Steine
-        {x:0, y:0, z:0}, {x:1, y:0, z:0}, {x:2, y:0, z:0}, {x:3, y:0, z:0},
-        {x:0, y:1, z:0}, {x:1, y:1, z:0}, {x:2, y:1, z:0}, {x:3, y:1, z:0},
-        {x:0, y:2, z:0}, {x:1, y:2, z:0}, {x:2, y:2, z:0}, {x:3, y:2, z:0},
-        // Lage 1: 2 × 2 = 4 Steine (mittig, leicht versetzt auf y=0.5 und y=1.5)
-        {x:1, y:0.5, z:1}, {x:2, y:0.5, z:1},
-        {x:1, y:1.5, z:1}, {x:2, y:1.5, z:1}
-      ]
-    },
-    tower: {
-      name: "Turm",
-      label: "24 Steine · 12 Paare",
-      coords: [
-        // Lage 0: 4 × 4 = 16 Steine
-        {x:0, y:0, z:0}, {x:1, y:0, z:0}, {x:2, y:0, z:0}, {x:3, y:0, z:0},
-        {x:0, y:1, z:0}, {x:1, y:1, z:0}, {x:2, y:1, z:0}, {x:3, y:1, z:0},
-        {x:0, y:2, z:0}, {x:1, y:2, z:0}, {x:2, y:2, z:0}, {x:3, y:2, z:0},
-        {x:0, y:3, z:0}, {x:1, y:3, z:0}, {x:2, y:3, z:0}, {x:3, y:3, z:0},
-        // Lage 1: 2 × 3 = 6 Steine (mittig)
-        {x:1, y:0.5, z:1}, {x:2, y:0.5, z:1},
-        {x:1, y:1.5, z:1}, {x:2, y:1.5, z:1},
-        {x:1, y:2.5, z:1}, {x:2, y:2.5, z:1},
-        // Lage 2: 2 × 1 = 2 Spitzensteine
-        {x:1, y:1.5, z:2}, {x:2, y:1.5, z:2}
+        ...rectLayer(0, 0, 6, 4, 0),    // 24
+        ...rectLayer(1, 1, 4, 2, 1),    // +8 = 32
+        ...rectLayer(2, 1, 2, 2, 2)     // +4 = 36 Steine (3 Lagen Pyramide)
       ]
     },
     large: {
       name: "Groß",
-      label: "36 Steine · 18 Paare",
       coords: [
-        // Lage 0: 6 × 4 = 24 Steine
-        {x:0, y:0, z:0}, {x:1, y:0, z:0}, {x:2, y:0, z:0}, {x:3, y:0, z:0}, {x:4, y:0, z:0}, {x:5, y:0, z:0},
-        {x:0, y:1, z:0}, {x:1, y:1, z:0}, {x:2, y:1, z:0}, {x:3, y:1, z:0}, {x:4, y:1, z:0}, {x:5, y:1, z:0},
-        {x:0, y:2, z:0}, {x:1, y:2, z:0}, {x:2, y:2, z:0}, {x:3, y:2, z:0}, {x:4, y:2, z:0}, {x:5, y:2, z:0},
-        {x:0, y:3, z:0}, {x:1, y:3, z:0}, {x:2, y:3, z:0}, {x:3, y:3, z:0}, {x:4, y:3, z:0}, {x:5, y:3, z:0},
-        // Lage 1: 4 × 2 = 8 Steine
-        {x:1, y:1, z:1}, {x:2, y:1, z:1}, {x:3, y:1, z:1}, {x:4, y:1, z:1},
-        {x:1, y:2, z:1}, {x:2, y:2, z:1}, {x:3, y:2, z:1}, {x:4, y:2, z:1},
-        // Lage 2: 2 × 2 = 4 Steine
-        {x:2, y:1, z:2}, {x:3, y:1, z:2},
-        {x:2, y:2, z:2}, {x:3, y:2, z:2}
+        ...rectLayer(0, 0, 6, 6, 0),    // 36
+        ...rectLayer(1, 1, 4, 4, 1),    // +16 = 52
+        ...rectLayer(2, 1.5, 2, 3, 2),  // +6 = 58
+        ...rectLayer(2, 2.5, 2, 1, 3)   // +2 = 60 Steine (4 Lagen Pyramide)
+      ]
+    },
+    tower: {
+      name: "Turm",
+      coords: [
+        ...rectLayer(0, 0, 8, 6, 0),    // 48
+        ...rectLayer(1, 1, 6, 4, 1),    // +24 = 72
+        ...rectLayer(2, 2, 3, 2, 2),    // +6 = 78
+        ...rectLayer(2.5, 2.5, 2, 1, 3) // +2 = 80 Steine (4 Lagen Pyramide)
       ]
     },
     giant: {
       name: "Riese",
-      label: "48 Steine · 24 Paare",
       coords: [
-        // Lage 0: 6 × 4 = 24 Steine
-        {x:0, y:0, z:0}, {x:1, y:0, z:0}, {x:2, y:0, z:0}, {x:3, y:0, z:0}, {x:4, y:0, z:0}, {x:5, y:0, z:0},
-        {x:0, y:1, z:0}, {x:1, y:1, z:0}, {x:2, y:1, z:0}, {x:3, y:1, z:0}, {x:4, y:1, z:0}, {x:5, y:1, z:0},
-        {x:0, y:2, z:0}, {x:1, y:2, z:0}, {x:2, y:2, z:0}, {x:3, y:2, z:0}, {x:4, y:2, z:0}, {x:5, y:2, z:0},
-        {x:0, y:3, z:0}, {x:1, y:3, z:0}, {x:2, y:3, z:0}, {x:3, y:3, z:0}, {x:4, y:3, z:0}, {x:5, y:3, z:0},
-        // Lage 1: 4 × 4 = 16 Steine (mittig)
-        {x:1, y:0, z:1}, {x:2, y:0, z:1}, {x:3, y:0, z:1}, {x:4, y:0, z:1},
-        {x:1, y:1, z:1}, {x:2, y:1, z:1}, {x:3, y:1, z:1}, {x:4, y:1, z:1},
-        {x:1, y:2, z:1}, {x:2, y:2, z:1}, {x:3, y:2, z:1}, {x:4, y:2, z:1},
-        {x:1, y:3, z:1}, {x:2, y:3, z:1}, {x:3, y:3, z:1}, {x:4, y:3, z:1},
-        // Lage 2: 2 × 3 = 6 Steine (mittig)
-        {x:2, y:0.5, z:2}, {x:3, y:0.5, z:2},
-        {x:2, y:1.5, z:2}, {x:3, y:1.5, z:2},
-        {x:2, y:2.5, z:2}, {x:3, y:2.5, z:2},
-        // Lage 3: 2 × 1 = 2 Spitzensteine
-        {x:2, y:1.5, z:3}, {x:3, y:1.5, z:3}
+        ...rectLayer(0, 0, 8, 6, 0),    // 48
+        ...rectLayer(1, 0.5, 6, 5, 1),  // +30 = 78
+        ...rectLayer(2, 1, 4, 4, 2),    // +16 = 94
+        ...rectLayer(3, 2, 2, 2, 3),    // +4 = 98
+        ...rectLayer(3, 2.5, 2, 1, 4)   // +2 = 100 Steine (5 Lagen Pyramide)
       ]
     }
   };
 
-  const STORAGE_KEY = "bilder_turm_senioren_v1";
+  const STORAGE_KEY = "mahjong_pyramide_v1";
 
   const state = {
     size: "small",
@@ -1311,12 +1165,13 @@
     hintIds: [],
     matchedPairs: 0,
     totalPairs: 0,
-    busy: false,
-    recentEmojis: []
+    busy: false
   };
 
   let audioCtx = null;
   let toastTimer = null;
+  let introPreviewTimer = null;
+  let introLaunching = false;
 
   function loadPrefs() {
     try {
@@ -1325,17 +1180,12 @@
       const p = JSON.parse(raw);
       if (p.size && LAYOUTS[p.size]) state.size = p.size;
       if (typeof p.soundOn === "boolean") state.soundOn = p.soundOn;
-      if (Array.isArray(p.recentEmojis)) state.recentEmojis = p.recentEmojis;
     } catch (_) {}
   }
 
   function savePrefs() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        size: state.size,
-        soundOn: state.soundOn,
-        recentEmojis: state.recentEmojis.slice(0, 36)
-      }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ size: state.size, soundOn: state.soundOn }));
     } catch (_) {}
   }
 
@@ -1345,38 +1195,24 @@
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
       const now = audioCtx.currentTime;
-
       const tone = (freq, start, dur, type, vol, slideTo) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = type || "sine";
         osc.frequency.setValueAtTime(freq, now + start);
         if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + start + dur);
-        gain.gain.setValueAtTime(vol || 0.11, now + start);
+        gain.gain.setValueAtTime(vol || 0.1, now + start);
         gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(now + start);
         osc.stop(now + start + dur + 0.02);
       };
-
-      if (kind === "select") {
-        tone(520, 0, 0.09, "sine", 0.09, 640);
-      } else if (kind === "match") {
-        tone(523.25, 0, 0.16, "triangle", 0.13);
-        tone(659.25, 0.08, 0.18, "triangle", 0.13);
-        tone(783.99, 0.16, 0.28, "triangle", 0.14);
-      } else if (kind === "wrong") {
-        tone(290, 0, 0.14, "sine", 0.08, 240);
-      } else if (kind === "hint") {
-        tone(698.46, 0, 0.14, "sine", 0.09);
-        tone(880.0, 0.10, 0.20, "sine", 0.09);
-      } else if (kind === "win") {
-        tone(523.25, 0, 0.22, "triangle", 0.14);
-        tone(659.25, 0.13, 0.22, "triangle", 0.14);
-        tone(783.99, 0.26, 0.22, "triangle", 0.14);
-        tone(1046.5, 0.40, 0.48, "triangle", 0.16);
-      }
+      if (kind === "select") tone(520, 0, 0.09, "sine", 0.09, 640);
+      else if (kind === "match") { tone(523.25, 0, 0.16, "triangle", 0.13); tone(659.25, 0.08, 0.18, "triangle", 0.13); tone(783.99, 0.16, 0.28, "triangle", 0.14); }
+      else if (kind === "wrong") tone(290, 0, 0.14, "sine", 0.08, 240);
+      else if (kind === "hint") { tone(698.46, 0, 0.14, "sine", 0.09); tone(880, 0.1, 0.2, "sine", 0.09); }
+      else if (kind === "win") { tone(523.25, 0, 0.22, "triangle", 0.14); tone(659.25, 0.13, 0.22, "triangle", 0.14); tone(783.99, 0.26, 0.22, "triangle", 0.14); tone(1046.5, 0.4, 0.48, "triangle", 0.16); }
     } catch (_) {}
   }
 
@@ -1401,9 +1237,7 @@
   function toggleFullscreen() {
     try {
       if (!document.fullscreenElement) {
-        if (document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen();
-        }
+        if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
       } else if (document.exitFullscreen) {
         document.exitFullscreen();
       }
@@ -1420,37 +1254,38 @@
     });
   }
 
+  function syncSizeButtons() {
+    document.querySelectorAll(".size-btn[data-size]").forEach(btn => {
+      btn.classList.toggle("selected", btn.dataset.size === state.size);
+    });
+  }
+
   function showScreen(id) {
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
     const target = document.getElementById(id);
     if (target) target.classList.add("active");
     syncSoundButtons();
+    syncSizeButtons();
   }
 
   /* =========================================================
-     STARTSEITE: ANIMIERTE TURM-VORSCHAU & START-FEUERWERK
+     1. STARTSEITE: 24 AMBIENT SYMBOLE & GROSSE 3-LAGEN-PYRAMIDE
      ========================================================= */
-  let introPreviewTimer = null;
-  let introLaunching = false;
-  const PREVIEW_EMOJIS = ["🍎", "🐶", "🌻", "🚗", "🦋", "⏰", "🍓", "🎈", "🐢", "☕", "☂️", "🎁"];
+  const PREVIEW_EMOJIS = ["🍎","🐶","🌻","🚗","🦋","⏰","🍓","🎈","🐢","☕","☂️","🎁","💎","🌈"];
 
   function buildIntroAmbient() {
     const host = document.getElementById("intro-ambient");
     if (!host || host.childElementCount > 0) return;
-    const glyphs = ["⭐", "✨", "🌟", "💛", "🌸", "💎", "🦋", "🌈", "✨", "⭐", "🌟", "🌸", "💎", "💛"];
-    const coords = [
-      [7, 15], [17, 8], [85, 11], [93, 22], [6, 42], [93, 45], [8, 72],
-      [90, 70], [16, 89], [82, 90], [31, 7], [69, 8], [24, 58], [77, 56]
-    ];
-    coords.forEach(([x, y], i) => {
+    const glyphs = ["⭐","✨","🌟","🌈","🌸","🦋","💎","🍎","🌻","❤️","✨","⭐","🌟","🌸","🦋","💎","🌈","🍎","🌻","❤️","⭐","✨","🌟","💎"];
+    glyphs.forEach((g, i) => {
       const sp = document.createElement("span");
       sp.className = "amb-float";
-      sp.textContent = glyphs[i % glyphs.length];
-      sp.style.left = x + "%";
-      sp.style.top = y + "%";
-      sp.style.setProperty("--dur", (5.0 + (i % 4) * 1.15).toFixed(1) + "s");
-      sp.style.setProperty("--del", (i * 0.42).toFixed(2) + "s");
-      sp.style.setProperty("--sz", (1.35 + (i % 3) * 0.48).toFixed(2) + "rem");
+      sp.textContent = g;
+      sp.style.left = (4 + ((i * 19) % 92)) + "%";
+      sp.style.top = (6 + ((i * 23) % 86)) + "%";
+      sp.style.setProperty("--dur", (4.6 + (i % 5) * 1.05).toFixed(1) + "s");
+      sp.style.setProperty("--del", ((i * 0.36) % 5.5).toFixed(2) + "s");
+      sp.style.setProperty("--sz", (1.35 + (i % 3) * 0.55).toFixed(2) + "rem");
       host.appendChild(sp);
     });
   }
@@ -1458,18 +1293,18 @@
   function spawnMiniSparkBurst(cx, cy) {
     const layer = document.getElementById("burst-layer");
     if (!layer) return;
-    const glyphs = ["✨", "⭐", "🌟", "💛"];
-    for (let i = 0; i < 6; i++) {
+    const glyphs = ["✨","⭐","🌟","💛","💎"];
+    for (let i = 0; i < 8; i++) {
       const sp = document.createElement("span");
       sp.className = "burst-spark";
       sp.textContent = glyphs[i % glyphs.length];
-      const ang = (Math.PI * 2 * i) / 6 + (Math.random() - 0.5) * 0.35;
-      const dist = 36 + Math.random() * 40;
+      const ang = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.35;
+      const dist = 42 + Math.random() * 52;
       sp.style.left = cx + "px";
       sp.style.top = cy + "px";
       sp.style.setProperty("--tx", (Math.cos(ang) * dist).toFixed(1) + "px");
-      sp.style.setProperty("--ty", (Math.sin(ang) * dist - 14).toFixed(1) + "px");
-      sp.style.setProperty("--rot", (Math.random() * 240 - 120).toFixed(0) + "deg");
+      sp.style.setProperty("--ty", (Math.sin(ang) * dist - 18).toFixed(1) + "px");
+      sp.style.setProperty("--rot", (Math.random() * 260 - 130).toFixed(0) + "deg");
       layer.appendChild(sp);
       setTimeout(() => sp.remove(), 1100);
     }
@@ -1480,35 +1315,32 @@
     const wrap = document.getElementById("intro-tower-wrap");
     if (!layer || !wrap) return;
     layer.innerHTML = "";
-
     const rect = wrap.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
-    // 1) Funken- & Sternen-Regen
-    const sparks = ["⭐", "✨", "🌟", "💎", "🌈", "✨", "⭐", "💛"];
-    for (let i = 0; i < 24; i++) {
+    const sparks = ["⭐","✨","🌟","💎","🌈","❤️","🌸","🦋"];
+    for (let i = 0; i < 28; i++) {
       const sp = document.createElement("span");
       sp.className = "burst-spark";
       sp.textContent = sparks[i % sparks.length];
-      const ang = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.25;
-      const dist = 110 + Math.random() * Math.min(vw, vh) * 0.42;
+      const ang = (Math.PI * 2 * i) / 28 + (Math.random() - 0.5) * 0.25;
+      const dist = 120 + Math.random() * Math.min(vw, vh) * 0.44;
       sp.style.left = cx + "px";
       sp.style.top = cy + "px";
       sp.style.setProperty("--tx", (Math.cos(ang) * dist).toFixed(1) + "px");
-      sp.style.setProperty("--ty", (Math.sin(ang) * dist - 28).toFixed(1) + "px");
+      sp.style.setProperty("--ty", (Math.sin(ang) * dist - 30).toFixed(1) + "px");
       sp.style.setProperty("--rot", (Math.random() * 480 - 240).toFixed(0) + "deg");
       sp.style.animationDelay = (Math.random() * 0.16).toFixed(2) + "s";
       layer.appendChild(sp);
     }
 
-    // 2) 10 große, runde Symbol-Medaillons in Bögen
     const motifs = [
-      ["🍎", "#fb7185"], ["🐶", "#fb923c"], ["🌻", "#facc15"], ["🚗", "#60a5fa"],
-      ["🦋", "#c084fc"], ["🍓", "#f472b6"], ["🐢", "#4ade80"], ["☕", "#fbbf24"],
-      ["💎", "#38bdf8"], ["⭐", "#fde047"]
+      ["🍎","#fb7185"],["🐶","#fb923c"],["🌻","#facc15"],["🚗","#60a5fa"],
+      ["🦋","#c084fc"],["🍓","#f472b6"],["🐢","#4ade80"],["☕","#fbbf24"],
+      ["💎","#38bdf8"],["⭐","#fde047"]
     ];
     motifs.forEach(([emo, col], i) => {
       const m = document.createElement("span");
@@ -1517,12 +1349,12 @@
       m.style.background = col;
       m.style.left = cx + "px";
       m.style.top = cy + "px";
-      const spread = (i / (motifs.length - 1) - 0.5) * Math.min(vw * 0.84, 680);
-      const peakY = -(115 + Math.random() * Math.min(vh * 0.24, 195));
+      const spread = (i / (motifs.length - 1) - 0.5) * Math.min(vw * 0.86, 720);
+      const peakY = -(120 + Math.random() * Math.min(vh * 0.25, 210));
       m.style.setProperty("--tx", spread.toFixed(1) + "px");
       m.style.setProperty("--ty", peakY.toFixed(1) + "px");
       m.style.setProperty("--rot", ((i % 2 === 0 ? 1 : -1) * (14 + Math.random() * 14)).toFixed(0) + "deg");
-      m.style.animationDelay = (0.04 + i * 0.042).toFixed(2) + "s";
+      m.style.animationDelay = (0.04 + i * 0.04).toFixed(2) + "s";
       layer.appendChild(m);
     });
 
@@ -1538,74 +1370,66 @@
       if (tiles.length < 2) return;
       const a = tiles[0];
       const b = tiles[1];
-      const currentEmoji = a.textContent;
-      const nextEmoji = PREVIEW_EMOJIS[(PREVIEW_EMOJIS.indexOf(currentEmoji) + 1 + (step % 3)) % PREVIEW_EMOJIS.length];
+      const cur = a.textContent;
+      const next = PREVIEW_EMOJIS[(PREVIEW_EMOJIS.indexOf(cur) + 1 + (step % 3)) % PREVIEW_EMOJIS.length];
       step += 1;
 
-      // 1) Golden aufleuchten
       a.classList.add("glow");
       b.classList.add("glow");
-
-      // 2) Kurz ansteigen & mit kleinen Funken verpuffen
       setTimeout(() => {
         if (!document.getElementById("screen-intro").classList.contains("active")) return;
         const rA = a.getBoundingClientRect();
         const rB = b.getBoundingClientRect();
         spawnMiniSparkBurst((rA.left + rA.right) / 2, (rA.top + rA.bottom) / 2);
         spawnMiniSparkBurst((rB.left + rB.right) / 2, (rB.top + rB.bottom) / 2);
-        a.classList.remove("glow");
-        b.classList.remove("glow");
-        a.classList.add("pop-out");
-        b.classList.add("pop-out");
-
-        // 3) Durch neues Paar ersetzen
+        a.classList.remove("glow"); b.classList.remove("glow");
+        a.classList.add("pop-out"); b.classList.add("pop-out");
         setTimeout(() => {
-          a.textContent = nextEmoji;
-          b.textContent = nextEmoji;
-          a.classList.remove("pop-out");
-          b.classList.remove("pop-out");
-          a.classList.add("pop-in");
-          b.classList.add("pop-in");
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              a.classList.remove("pop-in");
-              b.classList.remove("pop-in");
-            });
-          });
+          a.textContent = next; b.textContent = next;
+          a.classList.remove("pop-out"); b.classList.remove("pop-out");
+          a.classList.add("pop-in"); b.classList.add("pop-in");
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            a.classList.remove("pop-in"); b.classList.remove("pop-in");
+          }));
         }, 420);
       }, 950);
-    }, 3400);
+    }, 3100);
   }
 
   function buildIntroTowerPreview() {
+    const wrap = document.getElementById("intro-tower-wrap");
     const stage = document.getElementById("intro-tower-stage");
-    if (!stage) return;
+    if (!wrap || !stage) return;
     stage.innerHTML = "";
-    const w = 78, h = 84, gap = 8;
-    const stageW = 3 * w + 2 * gap;
-    const stageH = 2 * h + gap + 18;
+
+    const availW = Math.min(window.innerWidth * 0.9, 560);
+    const w = Math.max(58, Math.min(94, Math.floor(availW / 4.6)));
+    const h = Math.round(w * 1.04);
+    const gap = Math.max(6, Math.round(w * 0.1));
+    const lift = Math.max(10, Math.round(w * 0.16));
+
+    const stageW = 4 * w + 3 * gap;
+    const stageH = 2 * h + gap + lift * 2 + 12;
     stage.style.width = stageW + "px";
     stage.style.height = stageH + "px";
 
+    // 3-Lagen-Pyramide mit 14 großen Steinen (8 + 4 + 2)
     const items = [
-      { x: 0, y: 0, z: 0, e: "🐶" },
-      { x: 1, y: 0, z: 0, e: "🚗" },
-      { x: 2, y: 0, z: 0, e: "⏰" },
-      { x: 0, y: 1, z: 0, e: "🌻" },
-      { x: 1, y: 1, z: 0, e: "🦋" },
-      { x: 2, y: 1, z: 0, e: "🍓" },
-      { x: 0.5, y: 0.4, z: 1, e: "🍎", pairable: true },
-      { x: 1.5, y: 0.4, z: 1, e: "🍎", pairable: true }
+      { x: 0, y: 0, z: 0, e: "🐶" }, { x: 1, y: 0, z: 0, e: "🚗" }, { x: 2, y: 0, z: 0, e: "⏰" }, { x: 3, y: 0, z: 0, e: "🎈" },
+      { x: 0, y: 1, z: 0, e: "🌻" }, { x: 1, y: 1, z: 0, e: "🦋" }, { x: 2, y: 1, z: 0, e: "🍓" }, { x: 3, y: 1, z: 0, e: "🐢" },
+      { x: 1, y: 0, z: 1, e: "☕" }, { x: 2, y: 0, z: 1, e: "🎁" }, { x: 1, y: 1, z: 1, e: "☂️" }, { x: 2, y: 1, z: 1, e: "💎" },
+      { x: 1, y: 0.5, z: 2, e: "🍎", pairable: true },
+      { x: 2, y: 0.5, z: 2, e: "🍎", pairable: true }
     ];
 
     items.forEach(it => {
       const d = document.createElement("div");
-      d.className = "preview-tile" + (it.z === 1 ? " z1" : "") + (it.pairable ? " pairable" : "");
+      d.className = "preview-tile" + (it.z === 1 ? " z1" : it.z === 2 ? " z2" : "") + (it.pairable ? " pairable" : "");
       d.style.width = w + "px";
       d.style.height = h + "px";
       d.style.left = Math.round(it.x * (w + gap)) + "px";
-      d.style.top = Math.round(it.y * (h + gap) + (it.z === 0 ? 12 : 0)) + "px";
-      d.style.fontSize = "44px";
+      d.style.top = Math.round(it.y * (h + gap) + (2 - it.z) * lift) + "px";
+      d.style.fontSize = Math.round(w * 0.58) + "px";
       d.style.zIndex = String(it.z * 10 + 1);
       d.textContent = it.e;
       stage.appendChild(d);
@@ -1624,27 +1448,363 @@
     setTimeout(() => {
       if (wrap) wrap.classList.remove("celebrate");
       introLaunching = false;
-      syncSizeButtons();
       showScreen("screen-setup");
-    }, 900);
+    }, 780);
   }
 
   /* =========================================================
-     EVENT-VERKNÜPFUNGEN
+     3. MAHJONG-LOGIK & GARANTIERT LÖSBARER GENERATOR
      ========================================================= */
-  function syncSizeButtons() {
-    document.querySelectorAll(".size-btn[data-size]").forEach(btn => {
-      btn.classList.toggle("selected", btn.dataset.size === state.size);
+  function isTileFree(tile, tileList) {
+    if (tile.removed) return false;
+    const active = tileList.filter(t => !t.removed && t.id !== tile.id);
+    const covered = active.some(other =>
+      other.z > tile.z &&
+      Math.abs(other.x - tile.x) < 0.99 &&
+      Math.abs(other.y - tile.y) < 0.99
+    );
+    if (covered) return false;
+
+    const blockedLeft = active.some(other =>
+      other.z === tile.z &&
+      Math.abs(other.y - tile.y) < 0.99 &&
+      other.x < tile.x &&
+      Math.abs((tile.x - other.x) - 1) < 0.05
+    );
+    const blockedRight = active.some(other =>
+      other.z === tile.z &&
+      Math.abs(other.y - tile.y) < 0.99 &&
+      other.x > tile.x &&
+      Math.abs((other.x - tile.x) - 1) < 0.05
+    );
+    return !(blockedLeft && blockedRight);
+  }
+
+  function buildSolvableBoard(sizeKey) {
+    const layout = LAYOUTS[sizeKey] || LAYOUTS.small;
+    const pairCount = layout.coords.length / 2;
+    const chosenEmojis = shuffle(EMOJI_POOL).slice(0, pairCount);
+
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const sim = layout.coords.map((c, idx) => ({ id: idx, x: c.x, y: c.y, z: c.z, emoji: "", removed: false }));
+      let ok = true;
+      for (let p = 0; p < pairCount; p++) {
+        const freeNow = sim.filter(t => isTileFree(t, sim));
+        if (freeNow.length < 2) { ok = false; break; }
+        const picked = shuffle(freeNow).slice(0, 2);
+        picked[0].emoji = chosenEmojis[p];
+        picked[1].emoji = chosenEmojis[p];
+        picked[0].removed = true;
+        picked[1].removed = true;
+      }
+      if (ok) {
+        sim.forEach(t => { t.removed = false; });
+        return sim;
+      }
+    }
+
+    const fallback = layout.coords.map((c, idx) => ({ id: idx, x: c.x, y: c.y, z: c.z, emoji: "", removed: false }));
+    const deck = shuffle(chosenEmojis.concat(chosenEmojis));
+    fallback.forEach((t, i) => { t.emoji = deck[i]; });
+    return fallback;
+  }
+
+  function findFreeMatchingPair() {
+    const free = state.tiles.filter(t => isTileFree(t, state.tiles));
+    for (let i = 0; i < free.length; i++) {
+      for (let j = i + 1; j < free.length; j++) {
+        if (free[i].emoji === free[j].emoji) return [free[i], free[j]];
+      }
+    }
+    return null;
+  }
+
+  function reshuffleRemainingTiles() {
+    const remaining = state.tiles.filter(t => !t.removed);
+    if (remaining.length < 2) return;
+    const counts = {};
+    remaining.forEach(t => { counts[t.emoji] = (counts[t.emoji] || 0) + 1; });
+    const pairEmojis = [];
+    Object.keys(counts).forEach(emo => {
+      for (let k = 0; k < Math.floor(counts[emo] / 2); k++) pairEmojis.push(emo);
+    });
+
+    const sim = remaining.map(t => ({ ...t }));
+    let assigned = false;
+    for (let attempt = 0; attempt < 25; attempt++) {
+      sim.forEach(t => { t.removed = false; t.emoji = ""; });
+      let ok = true;
+      for (let p = 0; p < pairEmojis.length; p++) {
+        const freeNow = sim.filter(t => isTileFree(t, sim));
+        if (freeNow.length < 2) { ok = false; break; }
+        const pick = shuffle(freeNow).slice(0, 2);
+        pick[0].emoji = pairEmojis[p];
+        pick[1].emoji = pairEmojis[p];
+        pick[0].removed = true;
+        pick[1].removed = true;
+      }
+      if (ok) {
+        sim.forEach((sTile, idx) => { remaining[idx].emoji = sTile.emoji; });
+        assigned = true;
+        break;
+      }
+    }
+    if (!assigned) {
+      const flat = shuffle(remaining.map(t => t.emoji));
+      remaining.forEach((t, i) => { t.emoji = flat[i]; });
+    }
+    state.selectedId = null;
+    state.hintIds = [];
+    renderBoard();
+    showToast("🔄 Steine neu gemischt – weiter geht's!", 2000);
+  }
+
+  function updateProgress() {
+    const pill = document.getElementById("progress-pill");
+    if (pill) pill.textContent = "⭐ Paare: " + state.matchedPairs + " / " + state.totalPairs;
+  }
+
+  function layoutAndPositionTiles() {
+    const wrap = document.getElementById("board-wrap");
+    const stage = document.getElementById("tower-stage");
+    if (!wrap || !stage || !state.tiles.length) return;
+
+    let maxX = 0, maxY = 0, maxZ = 0;
+    state.tiles.forEach(t => {
+      if (t.x > maxX) maxX = t.x;
+      if (t.y > maxY) maxY = t.y;
+      if (t.z > maxZ) maxZ = t.z;
+    });
+
+    const cols = maxX + 1;
+    const rows = maxY + 1;
+    const availW = Math.max(220, wrap.clientWidth - 20);
+    const availH = Math.max(220, wrap.clientHeight - 24);
+    const gapRatio = 0.08;
+    const zLift = Math.max(5, Math.min(11, Math.round(availH * 0.018)));
+    const zShiftX = Math.max(2, Math.round(zLift * 0.22));
+
+    const maxTileW = (availW - maxZ * zShiftX) / (cols + (cols - 1) * gapRatio);
+    const maxTileH = (availH - maxZ * zLift - 10) / (rows + (rows - 1) * gapRatio);
+
+    let tileW = Math.min(maxTileW, maxTileH * 0.94);
+    let tileH = Math.min(maxTileH, tileW * 1.06);
+    tileW = Math.max(32, Math.floor(tileW));
+    tileH = Math.max(36, Math.floor(tileH));
+
+    const gapX = Math.max(4, Math.floor(tileW * gapRatio));
+    const gapY = Math.max(4, Math.floor(tileH * gapRatio));
+    stage.style.width = Math.round(cols * tileW + (cols - 1) * gapX + maxZ * zShiftX) + "px";
+    stage.style.height = Math.round(rows * tileH + (rows - 1) * gapY + maxZ * zLift + 8) + "px";
+
+    const emojiPx = Math.max(20, Math.floor(Math.min(tileW, tileH) * 0.62));
+    const edgeH = Math.max(4, Math.min(8, Math.round(tileH * 0.085)));
+
+    state.tiles.forEach(t => {
+      const btn = stage.querySelector('[data-tile-id="' + t.id + '"]');
+      if (!btn) return;
+      btn.style.width = tileW + "px";
+      btn.style.height = tileH + "px";
+      btn.style.left = Math.round(t.x * (tileW + gapX) + t.z * zShiftX) + "px";
+      btn.style.top = Math.round(t.y * (tileH + gapY) + (maxZ - t.z) * zLift) + "px";
+      btn.style.zIndex = String(t.z * 20 + Math.round(t.y * 2) + 1);
+      btn.style.setProperty("--edge-h", edgeH + "px");
+      const emo = btn.querySelector(".mj-emoji");
+      if (emo) emo.style.fontSize = emojiPx + "px";
     });
   }
 
-  document.getElementById("btn-intro-play").addEventListener("click", launchToMenuWithFireworks);
-  document.getElementById("intro-tower-wrap").addEventListener("click", launchToMenuWithFireworks);
-  document.getElementById("intro-tower-wrap").addEventListener("keydown", e => {
-    if (e.key === "Enter" || e.key === " ") {
+  function renderBoard() {
+    const stage = document.getElementById("tower-stage");
+    if (!stage) return;
+    stage.innerHTML = "";
+    state.tiles.forEach(t => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mj-tile";
+      btn.dataset.action = "tile-click";
+      btn.dataset.tileId = String(t.id);
+      btn.dataset.z = String(t.z);
+      btn.setAttribute("aria-label", "Mahjong Spielstein");
+      btn.innerHTML = '<span class="mj-emoji" aria-hidden="true">' + t.emoji + '</span>';
+      stage.appendChild(btn);
+    });
+    refreshTileStates();
+    layoutAndPositionTiles();
+    updateProgress();
+  }
+
+  function refreshTileStates() {
+    const stage = document.getElementById("tower-stage");
+    if (!stage) return;
+    state.tiles.forEach(t => {
+      const btn = stage.querySelector('[data-tile-id="' + t.id + '"]');
+      if (!btn) return;
+      if (t.removed) { btn.classList.add("removed"); btn.disabled = true; return; }
+      const free = isTileFree(t, state.tiles);
+      btn.classList.remove("removed");
+      btn.classList.toggle("free", free);
+      btn.classList.toggle("blocked", !free);
+      btn.classList.toggle("selected", state.selectedId === t.id);
+      btn.classList.toggle("hint", state.hintIds.includes(t.id));
+      btn.disabled = !free;
+    });
+  }
+
+  function handleTileClick(tileId) {
+    if (state.busy) return;
+    const tile = state.tiles.find(t => t.id === tileId);
+    if (!tile || tile.removed || !isTileFree(tile, state.tiles)) return;
+    state.hintIds = [];
+
+    if (state.selectedId === tile.id) { state.selectedId = null; refreshTileStates(); return; }
+    if (state.selectedId === null) { state.selectedId = tile.id; playTone("select"); refreshTileStates(); return; }
+
+    const first = state.tiles.find(t => t.id === state.selectedId);
+    if (!first || first.removed) { state.selectedId = tile.id; playTone("select"); refreshTileStates(); return; }
+
+    if (first.emoji === tile.emoji) {
+      state.busy = true;
+      state.selectedId = null;
+      playTone("match");
+      const stage = document.getElementById("tower-stage");
+      const elA = stage.querySelector('[data-tile-id="' + first.id + '"]');
+      const elB = stage.querySelector('[data-tile-id="' + tile.id + '"]');
+      if (elA) elA.classList.add("matched");
+      if (elB) elB.classList.add("matched");
+      setTimeout(() => {
+        first.removed = true; tile.removed = true;
+        state.matchedPairs += 1; state.busy = false;
+        updateProgress(); refreshTileStates();
+        if (state.matchedPairs >= state.totalPairs) triggerWin();
+        else if (!findFreeMatchingPair()) setTimeout(reshuffleRemainingTiles, 420);
+      }, 420);
+    } else {
+      state.busy = true; playTone("wrong");
+      const stage = document.getElementById("tower-stage");
+      const elA = stage.querySelector('[data-tile-id="' + first.id + '"]');
+      const elB = stage.querySelector('[data-tile-id="' + tile.id + '"]');
+      if (elA) elA.classList.add("shake");
+      if (elB) elB.classList.add("shake");
+      setTimeout(() => {
+        if (elA) elA.classList.remove("shake");
+        if (elB) elB.classList.remove("shake");
+        state.selectedId = null; state.busy = false; refreshTileStates();
+      }, 440);
+    }
+  }
+
+  function triggerHint() {
+    if (state.busy) return;
+    const pair = findFreeMatchingPair();
+    if (!pair) { reshuffleRemainingTiles(); return; }
+    state.selectedId = null;
+    state.hintIds = [pair[0].id, pair[1].id];
+    playTone("hint");
+    refreshTileStates();
+    showToast("💡 Schau mal auf die goldenen Steine!", 2000);
+  }
+
+  function spawnConfetti() {
+    const layer = document.getElementById("confetti-layer");
+    if (!layer) return;
+    layer.innerHTML = "";
+    const glyphs = ["🎉","⭐","✨","🌟","🌸","🎊","💛","🦋"];
+    for (let i = 0; i < 40; i++) {
+      const sp = document.createElement("span");
+      sp.className = "confetti-piece";
+      sp.textContent = glyphs[i % glyphs.length];
+      sp.style.left = (Math.random() * 96 + 2).toFixed(1) + "%";
+      sp.style.setProperty("--dur", (2.6 + Math.random() * 1.8).toFixed(2) + "s");
+      sp.style.setProperty("--del", (Math.random() * 0.65).toFixed(2) + "s");
+      sp.style.setProperty("--rot", (Math.random() * 540 - 270).toFixed(0) + "deg");
+      layer.appendChild(sp);
+    }
+    setTimeout(() => { layer.innerHTML = ""; }, 5000);
+  }
+
+  function triggerWin() {
+    playTone("win");
+    spawnConfetti();
+    const layout = LAYOUTS[state.size] || LAYOUTS.small;
+    const txt = document.getElementById("win-text");
+    if (txt) txt.textContent = "Du hast alle " + state.totalPairs + " Mahjong-Paare der Pyramide „" + layout.name + "“ abgeräumt!";
+    document.getElementById("win-modal").classList.add("open");
+  }
+
+  function startNewGame() {
+    document.getElementById("win-modal").classList.remove("open");
+    document.getElementById("confetti-layer").innerHTML = "";
+    state.tiles = buildSolvableBoard(state.size);
+    state.selectedId = null;
+    state.hintIds = [];
+    state.matchedPairs = 0;
+    state.totalPairs = state.tiles.length / 2;
+    state.busy = false;
+    showScreen("screen-game");
+    requestAnimationFrame(renderBoard);
+  }
+
+  /* =========================================================
+     EINZIGE ZENTRALE EVENT-DELEGATION AUF document
+     ========================================================= */
+  document.addEventListener("click", function(e) {
+    const el = e.target.closest("[data-action], [data-size], [data-tile-id]");
+    if (!el) return;
+
+    const action = el.dataset.action;
+    if (action === "intro-play") {
+      launchToMenuWithFireworks();
+    } else if (action === "to-intro") {
+      document.getElementById("win-modal").classList.remove("open");
+      showScreen("screen-intro");
+    } else if (action === "to-menu") {
+      document.getElementById("win-modal").classList.remove("open");
+      showScreen("screen-setup");
+    } else if (action === "select-size" || el.dataset.size) {
+      const sz = el.dataset.size;
+      if (sz && LAYOUTS[sz]) {
+        state.size = sz;
+        savePrefs();
+        syncSizeButtons();
+        playTone("select");
+      }
+    } else if (action === "start-game" || action === "new-game") {
+      startNewGame();
+    } else if (action === "hint") {
+      triggerHint();
+    } else if (action === "toggle-sound") {
+      state.soundOn = !state.soundOn;
+      savePrefs();
+      syncSoundButtons();
+      if (state.soundOn) playTone("select");
+    } else if (action === "toggle-fs") {
+      toggleFullscreen();
+    } else if (action === "tile-click" || el.dataset.tileId !== undefined) {
+      const id = Number(el.dataset.tileId);
+      if (!Number.isNaN(id)) handleTileClick(id);
+    }
+  });
+
+  document.addEventListener("keydown", function(e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const target = e.target.closest("[data-action='intro-play']");
+    if (target && target.id === "intro-tower-wrap") {
       e.preventDefault();
       launchToMenuWithFireworks();
     }
+  });
+
+  let resizeTimer = null;
+  window.addEventListener("resize", function() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function() {
+      if (document.getElementById("screen-game").classList.contains("active")) {
+        layoutAndPositionTiles();
+      } else if (document.getElementById("screen-intro").classList.contains("active")) {
+        buildIntroTowerPreview();
+      }
+    }, 120);
   });
 
   loadPrefs();
