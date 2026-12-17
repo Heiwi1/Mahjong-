@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ede4f9">
+<title>Bilder-Turm – Senioren-Mahjong</title>
+<style>
+  :root {
+    --ink: #2c2420;
+    --ink-soft: #574942;
+    --cream: #fffdf7;
+    --tile-free-bg: linear-gradient(155deg, #fffdf6 0%, #f7efe0 100%);
+    --tile-free-border: #d5b892;
+    --tile-free-edge: #bda078;
+    --tile-blocked-bg: linear-gradient(155deg, #d8d2cb 0%, #c6bfb7 100%);
+    --tile-blocked-border: #a89f96;
+    --tile-blocked-edge: #8e857c;
+    --gold-1: #ffe270;
+    --gold-2: #f5b335;
+    --gold-3: #c78316;
+    --ok: #2f9e56;
+    --ok-bg: #dffae6;
+    --accent-purple: #7e57c2;
+    --shadow-soft: 0 10px 28px rgba(68, 48, 34, 0.14);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    touch-action: manipulation;
+    background:
+      radial-gradient(circle at 12% 14%, rgba(214, 194, 248, 0.55) 0%, transparent 44%),
+      radial-gradient(circle at 88% 18%, rgba(253, 224, 171, 0.55) 0%, transparent 45%),
+      radial-gradient(circle at 84% 86%, rgba(188, 236, 206, 0.52) 0%, transparent 46%),
+      radial-gradient(circle at 16% 84%, rgba(192, 224, 248, 0.50) 0%, transparent 44%),
+      linear-gradient(145deg, #f1e9fb 0%, #fbf2e1 52%, #e6f5ed 100%);
+  }
+
+  button {
+    font-family: inherit;
+    color: var(--ink);
+    cursor: pointer;
+    border: none;
+    touch-action: manipulation;
+    transition: transform 0.12s ease, box-shadow 0.16s ease, background 0.16s ease, filter 0.16s ease;
+  }
+
+  button:active {
+    transform: scale(0.96);
+  }
+
+  button:focus-visible {
+    outline: 4px solid #f59e0b;
+    outline-offset: 2px;
+  }
+
+  .screen {
+    display: none;
+    width: 100%;
+    height: 100dvh;
+    position: relative;
+  }
+
+  .screen.active {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* =========================================================
+     1. STARTSEITE (#screen-intro) — LEBENDIG & ANIMIERT
+     ========================================================= */
+  #screen-intro {
+    align-items: center;
+    justify-content: center;
+    gap: clamp(16px, 3dvh, 30px);
+    padding: clamp(16px, 3vw, 32px);
+    padding-top: max(76px, env(safe-area-inset-top));
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+
+  .intro-ambient {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .amb-float {
+    position: absolute;
+    font-size: var(--sz, clamp(1.4rem, 3.2vw, 2.4rem));
+    opacity: 0;
+    animation: ambFloat var(--dur, 7s) ease-in-out infinite;
+    animation-delay: var(--del, 0s);
+    filter: drop-shadow(0 3px 6px rgba(102, 70, 150, 0.22));
+    will-change: transform, opacity;
+  }
+
+  @keyframes ambFloat {
+    0%   { opacity: 0; transform: translateY(28px) scale(0.68) rotate(-14deg); }
+    20%  { opacity: 0.88; }
+    50%  { opacity: 1; transform: translateY(-26px) scale(1.14) rotate(12deg); }
+    80%  { opacity: 0.82; }
+    100% { opacity: 0; transform: translateY(-68px) scale(0.76) rotate(-10deg); }
+  }
+
+  .intro-header {
+    position: relative;
+    z-index: 4;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .intro-title {
+    margin: 0;
+    font-size: clamp(2.5rem, 7.6vw, 4.5rem);
+    font-weight: 900;
+    line-height: 1.04;
+    color: #fffbe8;
+    letter-spacing: 0.01em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.18em;
+    text-shadow:
+      0 4px 0 #7c52b8,
+      0 7px 0 #55328a,
+      0 12px 24px rgba(68, 38, 112, 0.28);
+  }
+
+  .title-star {
+    display: inline-block;
+    animation: starWiggle 2.3s ease-in-out infinite;
+    filter: drop-shadow(0 4px 8px rgba(85, 50, 138, 0.35));
+  }
+
+  .title-star.s2 {
+    animation-delay: 1.15s;
+  }
+
+  @keyframes starWiggle {
+    0%, 100% { transform: scale(1) rotate(-9deg); }
+    50%      { transform: scale(1.2) rotate(11deg); }
+  }
+
+  .intro-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    background: rgba(102, 70, 150, 0.88);
+    border: 3px solid #ffe270;
+    color: #fffbe8;
+    font-size: clamp(1rem, 2.4vw, 1.32rem);
+    font-weight: 800;
+    padding: 8px 22px;
+    border-radius: 999px;
+    box-shadow: 0 6px 16px rgba(68, 38, 112, 0.24);
+    animation: subGlow 3.2s ease-in-out infinite;
+  }
+
+  @keyframes subGlow {
+    0%, 100% { box-shadow: 0 6px 16px rgba(68, 38, 112, 0.24), 0 0 0 0 rgba(255, 226, 112, 0.35); }
+    50%      { box-shadow: 0 8px 22px rgba(68, 38, 112, 0.30), 0 0 18px 4px rgba(255, 226, 112, 0.55); }
+  }
+
+  /* Animated preview tower on intro screen */
+  .intro-tower-wrap {
+    position: relative;
+    z-index: 4;
+    width: min(86vw, 440px);
+    height: min(38dvh, 290px);
+    min-height: 190px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    animation: towerFloat 3.8s ease-in-out infinite;
+  }
+
+  .intro-tower-wrap.celebrate {
+    animation: towerCelebrate 0.58s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes towerCelebrate {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.09) rotate(-1.5deg); }
+    75%  { transform: scale(0.97) rotate(1.5deg); }
+    100% { transform: scale(1.03); }
+  }
+
+  @keyframes towerFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-9px); }
+  }
+
+  .intro-tower-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .preview-tile {
+    position: absolute;
+    border-radius: 16px;
+    background: var(--tile-free-bg);
+    border: 3.5px solid var(--tile-free-border);
+    box-shadow:
+      0 6px 0 var(--tile-free-edge),
+      0 12px 20px rgba(68, 48, 34, 0.20),
+      inset 0 2px 0 rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    transition:
+      transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.42s ease,
+      border-color 0.25s ease,
+      background 0.25s ease,
+      box-shadow 0.25s ease;
+    will-change: transform, opacity;
+  }
+
+  .preview-tile.z1 {
+    border-color: #d7be8e;
+    box-shadow:
+      0 7px 0 #b8985f,
+      0 16px 26px rgba(68, 48, 34, 0.24),
+      inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .preview-tile.glow {
+    border-color: #f5b335;
+    background: linear-gradient(155deg, #fffdf0 0%, #fff1b8 100%);
+    box-shadow:
+      0 0 0 6px rgba(255, 210, 80, 0.62),
+      0 7px 0 #c78316,
+      0 16px 28px rgba(199, 131, 22, 0.34);
+    transform: translateY(-6px) scale(1.07);
+  }
+
+  .preview-tile.pop-out {
+    transform: translateY(-34px) scale(1.18);
+    opacity: 0;
+  }
+
+  .preview-tile.pop-in {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+
+  .intro-cta-wrap {
+    position: relative;
+    z-index: 5;
+    width: min(88vw, 440px);
+  }
+
+  .btn-gold-big {
+    width: 100%;
+    min-height: clamp(78px, 9.5dvh, 98px);
+    padding: 16px 28px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--gold-1) 0%, var(--gold-2) 100%);
+    border: 4px solid #fff7cf;
+    color: #3b1f05;
+    font-size: clamp(1.45rem, 3.8vw, 2.05rem);
+    font-weight: 900;
+    box-shadow: 0 7px 0 var(--gold-3), 0 14px 28px rgba(145, 92, 12, 0.26);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .btn-gold-big:active {
+    transform: translateY(4px) scale(0.98);
+    box-shadow: 0 3px 0 var(--gold-3);
+  }
+
+  .btn-gold-pulse {
+    position: relative;
+    overflow: hidden;
+    animation: ctaPulse 2.1s ease-in-out infinite;
+  }
+
+  .btn-gold-pulse::after {
+    content: "";
+    position: absolute;
+    top: -40%;
+    left: -60%;
+    width: 45%;
+    height: 180%;
+    background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.62) 50%, rgba(255,255,255,0) 100%);
+    transform: rotate(22deg);
+    animation: ctaShine 3.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes ctaShine {
+    0%, 55% { left: -60%; opacity: 0; }
+    65%     { opacity: 1; }
+    100%    { left: 145%; opacity: 0; }
+  }
+
+  @keyframes ctaPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 7px 0 var(--gold-3), 0 14px 28px rgba(145, 92, 12, 0.26), 0 0 0 0 rgba(255, 226, 112, 0.45); }
+    50%      { transform: scale(1.038); box-shadow: 0 7px 0 var(--gold-3), 0 16px 32px rgba(145, 92, 12, 0.34), 0 0 22px 6px rgba(255, 226, 112, 0.58); }
+  }
+
+  /* Celebration burst layer for Start Fireworks */
+  .burst-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 80;
+    overflow: hidden;
+  }
+
+  .burst-spark {
+    position: fixed;
+    font-size: clamp(1.35rem, 3.4vw, 2.4rem);
+    will-change: transform, opacity;
+    animation: burstFly 1.05s cubic-bezier(0.16, 0.84, 0.32, 1) forwards;
+  }
+
+  @keyframes burstFly {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(0deg); }
+    16%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.25) rotate(var(--rot)); }
+  }
+
+  .burst-medallion {
+    position: fixed;
+    width: clamp(54px, 9.5vw, 82px);
+    height: clamp(54px, 9.5vw, 82px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.85rem, 4.4vw, 2.8rem);
+    border: 3.5px solid #ffffff;
+    box-shadow: 0 0 0 3px #fde047, 0 10px 22px rgba(59, 7, 100, 0.28);
+    will-change: transform, opacity;
+    animation: medHop 1.15s cubic-bezier(0.2, 0.85, 0.35, 1) forwards;
+  }
+
+  @keyframes medHop {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.25) rotate(0deg); }
+    15%  { opacity: 1; }
+    65%  { opacity: 1; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.15) rotate(var(--rot)); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty) + 28px)) scale(0.85) rotate(var(--rot)); }
+  }
+
+  .corner-btn.left { left: max(14px, env(safe-area-inset-left)); }
+  .corner-btn.right { right: max(14px, env(safe-area-inset-right)); }
+
+  .corner-btn.muted {
+    background: #f6dfe4;
+    border-color: #d995a7;
+  }
+
+  /* =========================================================
+     1. STARTSEITE (#screen-intro)
+     ========================================================= */
+  #screen-intro {
+    align-items: center;
+    justify-content: center;
+    gap: clamp(16px, 3dvh, 30px);
+    padding: clamp(16px, 3vw, 32px);
+    padding-top: max(76px, env(safe-area-inset-top));
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+
+  .intro-ambient {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .amb-float {
+    position: absolute;
+    font-size: clamp(1.4rem, 3.2vw, 2.3rem);
+    opacity: 0;
+    animation: ambDrift var(--dur, 7s) ease-in-out infinite;
+    animation-delay: var(--del, 0s);
+  }
+
+  @keyframes ambDrift {
+    0%   { opacity: 0; transform: translateY(20px) scale(0.8); }
+    25%  { opacity: 0.72; }
+    50%  { opacity: 0.9; transform: translateY(-20px) scale(1.1); }
+    75%  { opacity: 0.65; }
+    100% { opacity: 0; transform: translateY(-50px) scale(0.8); }
+  }
+
+  .intro-header {
+    position: relative;
+    z-index: 4;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .intro-title {
+    margin: 0;
+    font-size: clamp(2.5rem, 7.6vw, 4.5rem);
+    font-weight: 900;
+    line-height: 1.04;
+    color: #fffbe8;
+    letter-spacing: 0.01em;
+    text-shadow:
+      0 4px 0 #7c52b8,
+      0 7px 0 #55328a,
+      0 12px 24px rgba(68, 38, 112, 0.28);
+  }
+
+  .intro-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    background: rgba(102, 70, 150, 0.86);
+    border: 3px solid #ffe270;
+    color: #fffbe8;
+    font-size: clamp(1rem, 2.4vw, 1.32rem);
+    font-weight: 800;
+    padding: 8px 22px;
+    border-radius: 999px;
+    box-shadow: 0 6px 16px rgba(68, 38, 112, 0.22);
+  }
+
+  /* Animated preview tower on intro screen */
+  .intro-tower-wrap {
+    position: relative;
+    z-index: 4;
+    width: min(86vw, 440px);
+    height: min(38dvh, 290px);
+    min-height: 190px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    animation: towerFloat 3.8s ease-in-out infinite;
+  }
+
+  @keyframes towerFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-9px); }
+  }
+
+  .intro-tower-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .preview-tile {
+    position: absolute;
+    border-radius: 16px;
+    background: var(--tile-free-bg);
+    border: 3.5px solid var(--tile-free-border);
+    box-shadow:
+      0 6px 0 var(--tile-free-edge),
+      0 12px 20px rgba(68, 48, 34, 0.20),
+      inset 0 2px 0 rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    transition: transform 0.5s ease;
+  }
+
+  .preview-tile.z1 {
+    border-color: #d7be8e;
+    box-shadow:
+      0 7px 0 #b8985f,
+      0 16px 26px rgba(68, 48, 34, 0.24),
+      inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .preview-tile.glow {
+    border-color: #f5b335;
+    background: linear-gradient(155deg, #fffdf0 0%, #fff1b8 100%);
+    box-shadow:
+      0 0 0 5px rgba(255, 210, 80, 0.55),
+      0 7px 0 #c78316,
+      0 16px 28px rgba(199, 131, 22, 0.28);
+  }
+
+  .intro-cta-wrap {
+    position: relative;
+    z-index: 5;
+    width: min(88vw, 440px);
+  }
+
+  .btn-gold-big {
+    width: 100%;
+    min-height: clamp(78px, 9.5dvh, 98px);
+    padding: 16px 28px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--gold-1) 0%, var(--gold-2) 100%);
+    border: 4px solid #fff7cf;
+    color: #3b1f05;
+    font-size: clamp(1.45rem, 3.8vw, 2.05rem);
+    font-weight: 900;
+    box-shadow: 0 7px 0 var(--gold-3), 0 14px 28px rgba(145, 92, 12, 0.26);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .btn-gold-big:active {
+    transform: translateY(4px) scale(0.98);
+    box-shadow: 0 3px 0 var(--gold-3);
+  }
+
+  .btn-gold-pulse {
+    animation: ctaPulse 2.2s ease-in-out infinite;
+  }
+
+  @keyframes ctaPulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.03); }
+  }
+
+  /* =========================================================
+     2. HAUPTMENÜ (#screen-setup)
+     ========================================================= */
+  #screen-setup {
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    padding: clamp(16px, 3vw, 32px);
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+
+  .menu-card {
+    width: 100%;
+    max-width: 780px;
+    background: rgba(255, 252, 245, 0.94);
+    border: 3.5px solid #d5c1ea;
+    border-radius: 34px;
+    padding: clamp(20px, 3.4vw, 36px);
+    box-shadow: var(--shadow-soft);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(18px, 2.8dvh, 28px);
+  }
+
+  .menu-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .menu-title {
+    margin: 0;
+    font-size: clamp(1.8rem, 4.2vw, 2.6rem);
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  .menu-sub {
+    margin: 4px 0 0;
+    font-size: clamp(0.98rem, 2.2vw, 1.18rem);
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  .pill-btn {
+    min-height: 54px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: #efe7fb;
+    border: 2.5px solid #c3ace6;
+    font-size: 1rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .size-label {
+    margin: 0;
+    font-size: clamp(1.18rem, 2.6vw, 1.42rem);
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  .size-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: clamp(10px, 1.8vw, 16px);
+  }
+
+  @media (max-width: 560px) {
+    .size-options {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .size-options .size-btn:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .size-btn {
+    min-height: clamp(102px, 14dvh, 134px);
+    padding: 16px 14px;
+    border-radius: 26px;
+    border: 4px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-shadow: 0 5px 0 rgba(68, 48, 34, 0.14);
+  }
+
+  .size-btn.s-small {
+    background: #d8f3e3;
+    border-color: #7cc496;
+  }
+
+  .size-btn.s-medium {
+    background: #d9ecfd;
+    border-color: #7cb0df;
+  }
+
+  .size-btn.s-tower {
+    background: #fdecc8;
+    border-color: #dfb062;
+  }
+
+  .size-btn.s-large {
+    background: #fce4ec;
+    border-color: #e091b2;
+  }
+
+  .size-btn.s-giant {
+    background: #ede7f6;
+    border-color: #a48dd1;
+  }
+
+  .size-btn.selected {
+    border-color: #6a45b0 !important;
+    box-shadow: 0 0 0 5px rgba(106, 69, 176, 0.28), 0 6px 0 #52328f;
+    transform: translateY(-2px);
+  }
+
+  .size-btn .sb-ico {
+    font-size: clamp(1.7rem, 3.6vw, 2.2rem);
+    line-height: 1;
+  }
+
+  .size-btn .sb-name {
+    font-size: clamp(1.28rem, 2.8vw, 1.55rem);
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  .size-btn .sb-info {
+    font-size: clamp(0.92rem, 2vw, 1.08rem);
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+
+  .menu-note {
+    text-align: center;
+    font-size: clamp(0.95rem, 2.1vw, 1.12rem);
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: #f5efe6;
+    border-radius: 18px;
+    padding: 12px 16px;
+    border: 2px solid #e4d8c8;
+  }
+
+  /* =========================================================
+     3. SPIELFELD (#screen-game)
+     ========================================================= */
+  #screen-game {
+    padding: clamp(8px, 1.5vw, 16px);
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    gap: clamp(8px, 1.4dvh, 14px);
+    overflow: hidden;
+  }
+
+  .game-bar {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(255, 252, 245, 0.94);
+    border: 3px solid #d5c1ea;
+    border-radius: 22px;
+    padding: 8px 12px;
+    box-shadow: 0 6px 18px rgba(68, 48, 34, 0.10);
+  }
+
+  .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .bar-btn {
+    min-height: 54px;
+    padding: 8px 15px;
+    border-radius: 16px;
+    font-size: clamp(0.95rem, 2vw, 1.12rem);
+    font-weight: 900;
+    background: #efe7fb;
+    border: 2.5px solid #c3ace6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+
+  .bar-btn.tip-btn {
+    background: linear-gradient(180deg, #fff0a8 0%, #ffd55c 100%);
+    border-color: #d69820;
+    color: #3b2004;
+    padding: 8px 18px;
+    box-shadow: 0 3px 0 #b97d10;
+  }
+
+  .bar-btn.tip-btn:active {
+    transform: translateY(2px) scale(0.97);
+    box-shadow: 0 1px 0 #b97d10;
+  }
+
+  .bar-btn.icon-only {
+    width: 54px;
+    padding: 0;
+    font-size: 1.35rem;
+  }
+
+  .progress-pill {
+    min-height: 54px;
+    padding: 8px 18px;
+    border-radius: 16px;
+    background: #e4f4eb;
+    border: 2.5px solid #82c49c;
+    font-size: clamp(1rem, 2.2vw, 1.2rem);
+    font-weight: 900;
+    color: #1c3d29;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Board container */
+  .board-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    background: rgba(255, 250, 240, 0.72);
+    border: 3px solid #e0d2be;
+    border-radius: 28px;
+    box-shadow: inset 0 2px 10px rgba(68, 48, 34, 0.06), 0 8px 24px rgba(68, 48, 34, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: clamp(10px, 1.8vmin, 20px);
+  }
+
+  .tower-stage {
+    position: relative;
+    flex: 0 0 auto;
+  }
+
+  /* Individual Mahjong Tile */
+  .mj-tile {
+    position: absolute;
+    padding: 0;
+    border-radius: clamp(12px, 1.8vmin, 20px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    transition:
+      transform 0.16s ease,
+      box-shadow 0.18s ease,
+      background 0.2s ease,
+      border-color 0.2s ease,
+      opacity 0.35s ease,
+      filter 0.22s ease;
+    will-change: transform, opacity;
+  }
+
+  /* Free (clickable) tile: bright, crisp, inviting */
+  .mj-tile.free {
+    background: var(--tile-free-bg);
+    border: 4px solid var(--tile-free-border);
+    box-shadow:
+      0 var(--edge-h, 7px) 0 var(--tile-free-edge),
+      0 calc(var(--edge-h, 7px) + 6px) 16px rgba(68, 48, 34, 0.22),
+      inset 0 2px 0 rgba(255, 255, 255, 0.95);
+    cursor: pointer;
+    filter: none;
+  }
+
+  .mj-tile.free .mj-emoji {
+    filter: drop-shadow(0 2px 3px rgba(44, 36, 32, 0.18));
+  }
+
+  /* Layer-specific warm edge tints so stacked depth pops clearly */
+  .mj-tile.free[data-z="1"] {
+    border-color: #d6b67d;
+    box-shadow:
+      0 var(--edge-h, 7px) 0 #b89352,
+      0 calc(var(--edge-h, 7px) + 10px) 22px rgba(68, 48, 34, 0.28),
+      inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .mj-tile.free[data-z="2"] {
+    border-color: #cc9d58;
+    box-shadow:
+      0 var(--edge-h, 7px) 0 #a87b39,
+      0 calc(var(--edge-h, 7px) + 14px) 26px rgba(68, 48, 34, 0.34),
+      inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .mj-tile.free[data-z="3"] {
+    border-color: #c2883f;
+    box-shadow:
+      0 var(--edge-h, 7px) 0 #946326,
+      0 calc(var(--edge-h, 7px) + 18px) 30px rgba(68, 48, 34, 0.40),
+      inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .mj-tile.blocked .mj-emoji {
+    opacity: 0.62;
+  }
+
+  /* Selected tile: bright golden highlight */
+  .mj-tile.selected {
+    background: linear-gradient(155deg, #fffde6 0%, #ffea8a 100%) !important;
+    border-color: #e69500 !important;
+    transform: translateY(-6px) scale(1.05);
+    box-shadow:
+      0 0 0 5px rgba(245, 179, 53, 0.65),
+      0 calc(var(--edge-h, 7px) + 5px) 0 #c77d00,
+      0 calc(var(--edge-h, 7px) + 16px) 28px rgba(199, 125, 0, 0.35) !important;
+  }
+
+  /* Hint pulse: gentle golden glow on a matching free pair */
+  .mj-tile.hint {
+    animation: hintPulse 0.95s ease-in-out infinite;
+    border-color: #e69500 !important;
+    background: linear-gradient(155deg, #fffef0 0%, #ffefa3 100%) !important;
+  }
+
+  @keyframes hintPulse {
+    0%, 100% {
+      transform: scale(1);
+      box-shadow:
+        0 0 0 4px rgba(245, 179, 53, 0.50),
+        0 var(--edge-h, 7px) 0 #c78316,
+        0 12px 20px rgba(199, 131, 22, 0.25);
+    }
+    50% {
+      transform: translateY(-4px) scale(1.05);
+      box-shadow:
+        0 0 0 9px rgba(255, 210, 64, 0.78),
+        0 calc(var(--edge-h, 7px) + 4px) 0 #c78316,
+        0 16px 26px rgba(199, 131, 22, 0.38);
+    }
+  }
+
+  /* Wrong pair gentle wobble */
+  .mj-tile.shake {
+    animation: gentleShake 0.42s ease;
+    border-color: #d97777 !important;
+    background: #fff0f0 !important;
+  }
+
+  @keyframes gentleShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px) rotate(-2deg); }
+    45% { transform: translateX(7px) rotate(2deg); }
+    70% { transform: translateX(-4px) rotate(-1deg); }
+  }
+
+  /* Matched pair fade & lift away */
+  .mj-tile.matched {
+    background: var(--ok-bg) !important;
+    border-color: var(--ok) !important;
+    box-shadow:
+      0 0 0 6px rgba(47, 158, 86, 0.45),
+      0 8px 22px rgba(47, 158, 86, 0.32) !important;
+    transform: translateY(-28px) scale(1.12);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.48s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .mj-emoji {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  /* Soft bottom feedback toast (e.g. for Hint / Shuffle) */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(59, 44, 84, 0.92);
+    color: #fffbe8;
+    font-size: clamp(1rem, 2.3vw, 1.2rem);
+    font-weight: 800;
+    padding: 12px 24px;
+    border-radius: 999px;
+    border: 3px solid #ffe270;
+    box-shadow: 0 10px 24px rgba(44, 30, 68, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 50;
+    transition: opacity 0.24s ease, transform 0.24s ease;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* =========================================================
+     4. GEWINN-BILDSCHIRM (#win-modal)
+     ========================================================= */
+  .win-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(48, 36, 56, 0.52);
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .win-modal.open {
+    display: flex;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  .win-card {
+    position: relative;
+    z-index: 2;
+    max-width: 540px;
+    width: 100%;
+    background: linear-gradient(155deg, #fff8dc 0%, #fdebf2 52%, #e6f4ff 100%);
+    border: 4.5px solid #e0a63a;
+    border-radius: 34px;
+    padding: clamp(24px, 4vw, 38px);
+    text-align: center;
+    box-shadow: 0 18px 44px rgba(44, 30, 52, 0.32);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    animation: popIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.78); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  .win-stars {
+    font-size: clamp(2.8rem, 7vw, 4rem);
+    line-height: 1;
+  }
+
+  .win-title {
+    margin: 0;
+    font-size: clamp(1.9rem, 4.5vw, 2.6rem);
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  .win-text {
+    margin: 0;
+    font-size: clamp(1.12rem, 2.5vw, 1.32rem);
+    font-weight: 800;
+    color: var(--ink-soft);
+    background: rgba(255, 255, 255, 0.72);
+    border: 2.5px solid #e4cc92;
+    border-radius: 18px;
+    padding: 12px 16px;
+  }
+
+  .win-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .btn-win-menu {
+    min-height: 64px;
+    border-radius: 999px;
+    background: #efe7fb;
+    border: 3px solid #bfa4e8;
+    font-size: clamp(1.15rem, 2.6vw, 1.32rem);
+    font-weight: 900;
+  }
+
+  /* Confetti Layer */
+  .confetti-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 65;
+  }
+
+  .confetti-piece {
+    position: fixed;
+    top: -12%;
+    font-size: clamp(1.4rem, 3.2vw, 2.2rem);
+    animation: confettiFall var(--dur, 3.4s) linear forwards;
+    animation-delay: var(--del, 0s);
+  }
+
+  @keyframes confettiFall {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+    85%  { opacity: 1; }
+    100% { transform: translateY(118dvh) rotate(var(--rot, 360deg)); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+<div id="burst-layer" class="burst-layer" aria-hidden="true"></div>
+
+<!-- ==================== 1. STARTSEITE ==================== -->
+<section id="screen-intro" class="screen active" aria-label="Startseite">
+  <div id="intro-ambient" class="intro-ambient" aria-hidden="true"></div>
+  <button type="button" id="btn-intro-sound" class="corner-btn left" aria-label="Ton umschalten">🔊</button>
+  <button type="button" id="btn-intro-fs" class="corner-btn right" aria-label="Vollbild">⛶</button>
+
+  <div class="intro-header">
+    <h1 class="intro-title">
+      <span class="title-star" aria-hidden="true">⭐</span>
+      <span>Bilder-Turm</span>
+      <span class="title-star s2" aria-hidden="true">⭐</span>
+    </h1>
+    <div class="intro-sub">
+      <span>🧩 Große Bilder</span><span>·</span><span>🧘 Ohne Zeitdruck</span><span>·</span><span>✨ Solo-Mahjong</span>
+    </div>
+  </div>
+
+  <div id="intro-tower-wrap" class="intro-tower-wrap" role="button" tabindex="0" aria-label="Weiter zum Menü">
+    <div id="intro-tower-stage" class="intro-tower-stage"></div>
+  </div>
+
+  <div class="intro-cta-wrap">
+    <button type="button" id="btn-intro-play" class="btn-gold-big btn-gold-pulse">▶ Spielen</button>
+  </div>
+</section>
+
+<!-- ==================== 2. HAUPTMENÜ ==================== -->
+<section id="screen-setup" class="screen" aria-label="Hauptmenü">
+  <div class="menu-card">
+    <div class="menu-top">
+      <div>
+        <h1 class="menu-title">🏛️ Bilder-Turm</h1>
+        <p class="menu-sub">Finde und entferne immer zwei gleiche, freie Bilder</p>
+      </div>
+      <button type="button" id="btn-back-intro" class="pill-btn">✨ Startseite</button>
+    </div>
+
+    <div>
+      <h2 class="size-label">Wähle deine Turm-Größe:</h2>
+      <div class="size-options" role="group" aria-label="Turm-Größe" style="margin-top: 14px;">
+        <button type="button" class="size-btn s-small selected" data-size="small">
+          <span class="sb-ico">🌱</span>
+          <span class="sb-name">Klein</span>
+          <span class="sb-info">12 Steine · 6 Paare · 2 Lagen</span>
+        </button>
+        <button type="button" class="size-btn s-medium" data-size="medium">
+          <span class="sb-ico">🌿</span>
+          <span class="sb-name">Mittel</span>
+          <span class="sb-info">16 Steine · 8 Paare · 2 Lagen</span>
+        </button>
+        <button type="button" class="size-btn s-tower" data-size="tower">
+          <span class="sb-ico">🏛️</span>
+          <span class="sb-name">Turm</span>
+          <span class="sb-info">24 Steine · 12 Paare · 3 Lagen</span>
+        </button>
+        <button type="button" class="size-btn s-large" data-size="large">
+          <span class="sb-ico">🏰</span>
+          <span class="sb-name">Groß</span>
+          <span class="sb-info">36 Steine · 18 Paare · 3 Lagen</span>
+        </button>
+        <button type="button" class="size-btn s-giant" data-size="giant">
+          <span class="sb-ico">👑</span>
+          <span class="sb-name">Riese</span>
+          <span class="sb-info">48 Steine · 24 Paare · 4 Lagen</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="menu-note">
+      💡 <strong>Helle Steine</strong> kannst du antippen · <strong>Graue Steine</strong> sind noch verdeckt oder eingeklemmt.<br>
+      Jedes Spiel wird automatisch so gemischt, dass es <strong>immer lösbar</strong> ist.
+    </div>
+
+    <button type="button" id="btn-start-game" class="btn-gold-big">▶ Spiel starten</button>
+  </div>
+</section>
+
+<!-- ==================== 3. SPIELFELD ==================== -->
+<section id="screen-game" class="screen" aria-label="Mahjong-Spielfeld">
+  <div class="game-bar">
+    <div class="bar-group">
+      <button type="button" id="btn-game-menu" class="bar-btn">☰ Menü</button>
+      <div id="progress-pill" class="progress-pill">⭐ Paare: 0 / 6</div>
+    </div>
+
+    <div class="bar-group">
+      <button type="button" id="btn-hint" class="bar-btn tip-btn">💡 Tipp</button>
+      <button type="button" id="btn-game-sound" class="bar-btn icon-only" aria-label="Ton umschalten">🔊</button>
+      <button type="button" id="btn-game-fs" class="bar-btn icon-only" aria-label="Vollbild">⛶</button>
+    </div>
+  </div>
+
+  <div id="board-wrap" class="board-wrap">
+    <div id="tower-stage" class="tower-stage" role="grid" aria-label="Bilder-Turm"></div>
+  </div>
+</section>
+
+<!-- Soft Feedback Toast -->
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- ==================== 4. GEWINN-BILDSCHIRM ==================== -->
+<div id="win-modal" class="win-modal" role="dialog" aria-modal="true" aria-labelledby="win-title">
+  <div class="win-card">
+    <div class="win-stars" aria-hidden="true">🌟🏆🌟</div>
+    <h2 id="win-title" class="win-title">Wunderbar geschafft!</h2>
+    <p id="win-text" class="win-text">Du hast alle Paare im Bilder-Turm gefunden.</p>
+    <div class="win-actions">
+      <button type="button" id="btn-win-again" class="btn-gold-big" style="min-height:74px;font-size:1.38rem;">🔄 Nochmal spielen</button>
+      <button type="button" id="btn-win-menu" class="btn-win-menu">☰ Menü</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  // Kuratierter Pool aus 69 eindeutigen, kontraststarken Alltags-Emojis (keine ähnlichen Paare!)
+  const EMOJI_POOL = [
+    "🍎", "🍐", "🍌", "🍓", "🍒", "🍇", "🍉", "🍍", "🍋", "🥕", "🌽", "🍄",
+    "🐶", "🐱", "🐰", "🐻", "🦁", "🐮", "🐷", "🐑", "🐘", "🦒", "🦆", "🦉",
+    "🐧", "🐸", "🐢", "🐟", "🦋", "🐞", "🐝",
+    "🌻", "🌹", "🌷", "🍀", "🌲",
+    "☀️", "🌙", "🌈", "⛄", "☂️",
+    "🥨", "🍞", "🧀", "🍳", "🍕", "🎂", "🍦", "☕",
+    "🚗", "🚂", "🚲", "🚜", "⛵", "✈️", "🎈",
+    "🏠", "🔑", "⏰", "🎁", "📖", "👓", "👑", "🎸", "🔔", "❤️", "💎", "🧸", "⚽"
+  ];
+
+  /*
+   * Turm-Layouts in ganzzahligen Koordinaten (x, y, z):
+   * - x = Spalte, y = Zeile, z = Lage (0 = unten, 1 = mitte, 2 = oben)
+   * - Ein Stein (x, y, z) ist BLOCKIERT, wenn:
+   *   1. Ein noch liegender Stein auf Lage z+1 ihn ganz oder teilweise überdeckt (|dx| < 1 und |dy| < 1), ODER
+   *   2. Sowohl links (dx = -1, gleiche y, gleiche z) als auch rechts (dx = +1, gleiche y, gleiche z) ein Stein liegt.
+   */
+  const LAYOUTS = {
+    small: {
+      name: "Klein",
+      label: "12 Steine · 6 Paare",
+      coords: [
+        // Lage 0: 4 × 2 = 8 Steine
+        {x:0, y:0, z:0}, {x:1, y:0, z:0}, {x:2, y:0, z:0}, {x:3, y:0, z:0},
+        {x:0, y:1, z:0}, {x:1, y:1, z:0}, {x:2, y:1, z:0}, {x:3, y:1, z:0},
+        // Lage 1: 2 × 2 = 4 Steine (mittig obenauf)
+        {x:1, y:0, z:1}, {x:2, y:0, z:1},
+        {x:1, y:1, z:1}, {x:2, y:1, z:1}
+      ]
+    },
+    medium: {
+      name: "Mittel",
+      label: "16 Steine · 8 Paare",
+      coords: [
+        // Lage 0: 4 × 3 = 12 Steine
+        {x:0, y:0, z:0}, {x:1, y:0, z:0}, {x:2, y:0, z:0}, {x:3, y:0, z:0},
+        {x:0, y:1, z:0}, {x:1, y:1, z:0}, {x:2, y:1, z:0}, {x:3, y:1, z:0},
+        {x:0, y:2, z:0}, {x:1, y:2, z:0}, {x:2, y:2, z:0}, {x:3, y:2, z:0},
+        // Lage 1: 2 × 2 = 4 Steine (mittig, leicht versetzt auf y=0.5 und y=1.5)
+        {x:1, y:0.5, z:1}, {x:2, y:0.5, z:1},
+        {x:1, y:1.5, z:1}, {x:2, y:1.5, z:1}
+      ]
+    },
+    tower: {
+      name: "Turm",
+      label: "24 Steine · 12 Paare",
+      coords: [
+        // Lage 0: 4 × 4 = 16 Steine
+        {x:0, y:0, z:0}, {x:1, y:0, z:0}, {x:2, y:0, z:0}, {x:3, y:0, z:0},
+        {x:0, y:1, z:0}, {x:1, y:1, z:0}, {x:2, y:1, z:0}, {x:3, y:1, z:0},
+        {x:0, y:2, z:0}, {x:1, y:2, z:0}, {x:2, y:2, z:0}, {x:3, y:2, z:0},
+        {x:0, y:3, z:0}, {x:1, y:3, z:0}, {x:2, y:3, z:0}, {x:3, y:3, z:0},
+        // Lage 1: 2 × 3 = 6 Steine (mittig)
+        {x:1, y:0.5, z:1}, {x:2, y:0.5, z:1},
+        {x:1, y:1.5, z:1}, {x:2, y:1.5, z:1},
+        {x:1, y:2.5, z:1}, {x:2, y:2.5, z:1},
+        // Lage 2: 2 × 1 = 2 Spitzensteine
+        {x:1, y:1.5, z:2}, {x:2, y:1.5, z:2}
+      ]
+    },
+    large: {
+      name: "Groß",
+      label: "36 Steine · 18 Paare",
+      coords: [
+        // Lage 0: 6 × 4 = 24 Steine
+        {x:0, y:0, z:0}, {x:1, y:0, z:0}, {x:2, y:0, z:0}, {x:3, y:0, z:0}, {x:4, y:0, z:0}, {x:5, y:0, z:0},
+        {x:0, y:1, z:0}, {x:1, y:1, z:0}, {x:2, y:1, z:0}, {x:3, y:1, z:0}, {x:4, y:1, z:0}, {x:5, y:1, z:0},
+        {x:0, y:2, z:0}, {x:1, y:2, z:0}, {x:2, y:2, z:0}, {x:3, y:2, z:0}, {x:4, y:2, z:0}, {x:5, y:2, z:0},
+        {x:0, y:3, z:0}, {x:1, y:3, z:0}, {x:2, y:3, z:0}, {x:3, y:3, z:0}, {x:4, y:3, z:0}, {x:5, y:3, z:0},
+        // Lage 1: 4 × 2 = 8 Steine
+        {x:1, y:1, z:1}, {x:2, y:1, z:1}, {x:3, y:1, z:1}, {x:4, y:1, z:1},
+        {x:1, y:2, z:1}, {x:2, y:2, z:1}, {x:3, y:2, z:1}, {x:4, y:2, z:1},
+        // Lage 2: 2 × 2 = 4 Steine
+        {x:2, y:1, z:2}, {x:3, y:1, z:2},
+        {x:2, y:2, z:2}, {x:3, y:2, z:2}
+      ]
+    },
+    giant: {
+      name: "Riese",
+      label: "48 Steine · 24 Paare",
+      coords: [
+        // Lage 0: 6 × 4 = 24 Steine
+        {x:0, y:0, z:0}, {x:1, y:0, z:0}, {x:2, y:0, z:0}, {x:3, y:0, z:0}, {x:4, y:0, z:0}, {x:5, y:0, z:0},
+        {x:0, y:1, z:0}, {x:1, y:1, z:0}, {x:2, y:1, z:0}, {x:3, y:1, z:0}, {x:4, y:1, z:0}, {x:5, y:1, z:0},
+        {x:0, y:2, z:0}, {x:1, y:2, z:0}, {x:2, y:2, z:0}, {x:3, y:2, z:0}, {x:4, y:2, z:0}, {x:5, y:2, z:0},
+        {x:0, y:3, z:0}, {x:1, y:3, z:0}, {x:2, y:3, z:0}, {x:3, y:3, z:0}, {x:4, y:3, z:0}, {x:5, y:3, z:0},
+        // Lage 1: 4 × 4 = 16 Steine (mittig)
+        {x:1, y:0, z:1}, {x:2, y:0, z:1}, {x:3, y:0, z:1}, {x:4, y:0, z:1},
+        {x:1, y:1, z:1}, {x:2, y:1, z:1}, {x:3, y:1, z:1}, {x:4, y:1, z:1},
+        {x:1, y:2, z:1}, {x:2, y:2, z:1}, {x:3, y:2, z:1}, {x:4, y:2, z:1},
+        {x:1, y:3, z:1}, {x:2, y:3, z:1}, {x:3, y:3, z:1}, {x:4, y:3, z:1},
+        // Lage 2: 2 × 3 = 6 Steine (mittig)
+        {x:2, y:0.5, z:2}, {x:3, y:0.5, z:2},
+        {x:2, y:1.5, z:2}, {x:3, y:1.5, z:2},
+        {x:2, y:2.5, z:2}, {x:3, y:2.5, z:2},
+        // Lage 3: 2 × 1 = 2 Spitzensteine
+        {x:2, y:1.5, z:3}, {x:3, y:1.5, z:3}
+      ]
+    }
+  };
+
+  const STORAGE_KEY = "bilder_turm_senioren_v1";
+
+  const state = {
+    size: "small",
+    soundOn: true,
+    tiles: [],
+    selectedId: null,
+    hintIds: [],
+    matchedPairs: 0,
+    totalPairs: 0,
+    busy: false,
+    recentEmojis: []
+  };
+
+  let audioCtx = null;
+  let toastTimer = null;
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (p.size && LAYOUTS[p.size]) state.size = p.size;
+      if (typeof p.soundOn === "boolean") state.soundOn = p.soundOn;
+      if (Array.isArray(p.recentEmojis)) state.recentEmojis = p.recentEmojis;
+    } catch (_) {}
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        size: state.size,
+        soundOn: state.soundOn,
+        recentEmojis: state.recentEmojis.slice(0, 36)
+      }));
+    } catch (_) {}
+  }
+
+  function playTone(kind) {
+    if (!state.soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+
+      const tone = (freq, start, dur, type, vol, slideTo) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(freq, now + start);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + start + dur);
+        gain.gain.setValueAtTime(vol || 0.11, now + start);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + start);
+        osc.stop(now + start + dur + 0.02);
+      };
+
+      if (kind === "select") {
+        tone(520, 0, 0.09, "sine", 0.09, 640);
+      } else if (kind === "match") {
+        tone(523.25, 0, 0.16, "triangle", 0.13);
+        tone(659.25, 0.08, 0.18, "triangle", 0.13);
+        tone(783.99, 0.16, 0.28, "triangle", 0.14);
+      } else if (kind === "wrong") {
+        tone(290, 0, 0.14, "sine", 0.08, 240);
+      } else if (kind === "hint") {
+        tone(698.46, 0, 0.14, "sine", 0.09);
+        tone(880.0, 0.10, 0.20, "sine", 0.09);
+      } else if (kind === "win") {
+        tone(523.25, 0, 0.22, "triangle", 0.14);
+        tone(659.25, 0.13, 0.22, "triangle", 0.14);
+        tone(783.99, 0.26, 0.22, "triangle", 0.14);
+        tone(1046.5, 0.40, 0.48, "triangle", 0.16);
+      }
+    } catch (_) {}
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function showToast(msg, ms = 1800) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), ms);
+  }
+
+  function toggleFullscreen() {
+    try {
+      if (!document.fullscreenElement) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen();
+        }
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    } catch (_) {}
+  }
+
+  function syncSoundButtons() {
+    const icon = state.soundOn ? "🔊" : "🔇";
+    ["btn-intro-sound", "btn-game-sound"].forEach(id => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.textContent = icon;
+      b.classList.toggle("muted", !state.soundOn);
+    });
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    const target = document.getElementById(id);
+    if (target) target.classList.add("active");
+    syncSoundButtons();
+  }
+
+  /* =========================================================
+     STARTSEITE: ANIMIERTE TURM-VORSCHAU & START-FEUERWERK
+     ========================================================= */
+  let introPreviewTimer = null;
+  let introLaunching = false;
+  const PREVIEW_EMOJIS = ["🍎", "🐶", "🌻", "🚗", "🦋", "⏰", "🍓", "🎈", "🐢", "☕", "☂️", "🎁"];
+
+  function buildIntroAmbient() {
+    const host = document.getElementById("intro-ambient");
+    if (!host || host.childElementCount > 0) return;
+    const glyphs = ["⭐", "✨", "🌟", "💛", "🌸", "💎", "🦋", "🌈", "✨", "⭐", "🌟", "🌸", "💎", "💛"];
+    const coords = [
+      [7, 15], [17, 8], [85, 11], [93, 22], [6, 42], [93, 45], [8, 72],
+      [90, 70], [16, 89], [82, 90], [31, 7], [69, 8], [24, 58], [77, 56]
+    ];
+    coords.forEach(([x, y], i) => {
+      const sp = document.createElement("span");
+      sp.className = "amb-float";
+      sp.textContent = glyphs[i % glyphs.length];
+      sp.style.left = x + "%";
+      sp.style.top = y + "%";
+      sp.style.setProperty("--dur", (5.0 + (i % 4) * 1.15).toFixed(1) + "s");
+      sp.style.setProperty("--del", (i * 0.42).toFixed(2) + "s");
+      sp.style.setProperty("--sz", (1.35 + (i % 3) * 0.48).toFixed(2) + "rem");
+      host.appendChild(sp);
+    });
+  }
+
+  function spawnMiniSparkBurst(cx, cy) {
+    const layer = document.getElementById("burst-layer");
+    if (!layer) return;
+    const glyphs = ["✨", "⭐", "🌟", "💛"];
+    for (let i = 0; i < 6; i++) {
+      const sp = document.createElement("span");
+      sp.className = "burst-spark";
+      sp.textContent = glyphs[i % glyphs.length];
+      const ang = (Math.PI * 2 * i) / 6 + (Math.random() - 0.5) * 0.35;
+      const dist = 36 + Math.random() * 40;
+      sp.style.left = cx + "px";
+      sp.style.top = cy + "px";
+      sp.style.setProperty("--tx", (Math.cos(ang) * dist).toFixed(1) + "px");
+      sp.style.setProperty("--ty", (Math.sin(ang) * dist - 14).toFixed(1) + "px");
+      sp.style.setProperty("--rot", (Math.random() * 240 - 120).toFixed(0) + "deg");
+      layer.appendChild(sp);
+      setTimeout(() => sp.remove(), 1100);
+    }
+  }
+
+  function spawnGrandLaunchBurst() {
+    const layer = document.getElementById("burst-layer");
+    const wrap = document.getElementById("intro-tower-wrap");
+    if (!layer || !wrap) return;
+    layer.innerHTML = "";
+
+    const rect = wrap.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    // 1) Funken- & Sternen-Regen
+    const sparks = ["⭐", "✨", "🌟", "💎", "🌈", "✨", "⭐", "💛"];
+    for (let i = 0; i < 24; i++) {
+      const sp = document.createElement("span");
+      sp.className = "burst-spark";
+      sp.textContent = sparks[i % sparks.length];
+      const ang = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.25;
+      const dist = 110 + Math.random() * Math.min(vw, vh) * 0.42;
+      sp.style.left = cx + "px";
+      sp.style.top = cy + "px";
+      sp.style.setProperty("--tx", (Math.cos(ang) * dist).toFixed(1) + "px");
+      sp.style.setProperty("--ty", (Math.sin(ang) * dist - 28).toFixed(1) + "px");
+      sp.style.setProperty("--rot", (Math.random() * 480 - 240).toFixed(0) + "deg");
+      sp.style.animationDelay = (Math.random() * 0.16).toFixed(2) + "s";
+      layer.appendChild(sp);
+    }
+
+    // 2) 10 große, runde Symbol-Medaillons in Bögen
+    const motifs = [
+      ["🍎", "#fb7185"], ["🐶", "#fb923c"], ["🌻", "#facc15"], ["🚗", "#60a5fa"],
+      ["🦋", "#c084fc"], ["🍓", "#f472b6"], ["🐢", "#4ade80"], ["☕", "#fbbf24"],
+      ["💎", "#38bdf8"], ["⭐", "#fde047"]
+    ];
+    motifs.forEach(([emo, col], i) => {
+      const m = document.createElement("span");
+      m.className = "burst-medallion";
+      m.textContent = emo;
+      m.style.background = col;
+      m.style.left = cx + "px";
+      m.style.top = cy + "px";
+      const spread = (i / (motifs.length - 1) - 0.5) * Math.min(vw * 0.84, 680);
+      const peakY = -(115 + Math.random() * Math.min(vh * 0.24, 195));
+      m.style.setProperty("--tx", spread.toFixed(1) + "px");
+      m.style.setProperty("--ty", peakY.toFixed(1) + "px");
+      m.style.setProperty("--rot", ((i % 2 === 0 ? 1 : -1) * (14 + Math.random() * 14)).toFixed(0) + "deg");
+      m.style.animationDelay = (0.04 + i * 0.042).toFixed(2) + "s";
+      layer.appendChild(m);
+    });
+
+    setTimeout(() => { layer.innerHTML = ""; }, 1400);
+  }
+
+  function startIntroPreviewLoop() {
+    clearInterval(introPreviewTimer);
+    let step = 0;
+    introPreviewTimer = setInterval(() => {
+      if (!document.getElementById("screen-intro").classList.contains("active")) return;
+      const tiles = document.querySelectorAll("#intro-tower-stage .preview-tile.pairable");
+      if (tiles.length < 2) return;
+      const a = tiles[0];
+      const b = tiles[1];
+      const currentEmoji = a.textContent;
+      const nextEmoji = PREVIEW_EMOJIS[(PREVIEW_EMOJIS.indexOf(currentEmoji) + 1 + (step % 3)) % PREVIEW_EMOJIS.length];
+      step += 1;
+
+      // 1) Golden aufleuchten
+      a.classList.add("glow");
+      b.classList.add("glow");
+
+      // 2) Kurz ansteigen & mit kleinen Funken verpuffen
+      setTimeout(() => {
+        if (!document.getElementById("screen-intro").classList.contains("active")) return;
+        const rA = a.getBoundingClientRect();
+        const rB = b.getBoundingClientRect();
+        spawnMiniSparkBurst((rA.left + rA.right) / 2, (rA.top + rA.bottom) / 2);
+        spawnMiniSparkBurst((rB.left + rB.right) / 2, (rB.top + rB.bottom) / 2);
+        a.classList.remove("glow");
+        b.classList.remove("glow");
+        a.classList.add("pop-out");
+        b.classList.add("pop-out");
+
+        // 3) Durch neues Paar ersetzen
+        setTimeout(() => {
+          a.textContent = nextEmoji;
+          b.textContent = nextEmoji;
+          a.classList.remove("pop-out");
+          b.classList.remove("pop-out");
+          a.classList.add("pop-in");
+          b.classList.add("pop-in");
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              a.classList.remove("pop-in");
+              b.classList.remove("pop-in");
+            });
+          });
+        }, 420);
+      }, 950);
+    }, 3400);
+  }
+
+  function buildIntroTowerPreview() {
+    const stage = document.getElementById("intro-tower-stage");
+    if (!stage) return;
+    stage.innerHTML = "";
+    const w = 78, h = 84, gap = 8;
+    const stageW = 3 * w + 2 * gap;
+    const stageH = 2 * h + gap + 18;
+    stage.style.width = stageW + "px";
+    stage.style.height = stageH + "px";
+
+    const items = [
+      { x: 0, y: 0, z: 0, e: "🐶" },
+      { x: 1, y: 0, z: 0, e: "🚗" },
+      { x: 2, y: 0, z: 0, e: "⏰" },
+      { x: 0, y: 1, z: 0, e: "🌻" },
+      { x: 1, y: 1, z: 0, e: "🦋" },
+      { x: 2, y: 1, z: 0, e: "🍓" },
+      { x: 0.5, y: 0.4, z: 1, e: "🍎", pairable: true },
+      { x: 1.5, y: 0.4, z: 1, e: "🍎", pairable: true }
+    ];
+
+    items.forEach(it => {
+      const d = document.createElement("div");
+      d.className = "preview-tile" + (it.z === 1 ? " z1" : "") + (it.pairable ? " pairable" : "");
+      d.style.width = w + "px";
+      d.style.height = h + "px";
+      d.style.left = Math.round(it.x * (w + gap)) + "px";
+      d.style.top = Math.round(it.y * (h + gap) + (it.z === 0 ? 12 : 0)) + "px";
+      d.style.fontSize = "44px";
+      d.style.zIndex = String(it.z * 10 + 1);
+      d.textContent = it.e;
+      stage.appendChild(d);
+    });
+
+    startIntroPreviewLoop();
+  }
+
+  function launchToMenuWithFireworks() {
+    if (introLaunching) return;
+    introLaunching = true;
+    playTone("win");
+    const wrap = document.getElementById("intro-tower-wrap");
+    if (wrap) wrap.classList.add("celebrate");
+    spawnGrandLaunchBurst();
+    setTimeout(() => {
+      if (wrap) wrap.classList.remove("celebrate");
+      introLaunching = false;
+      syncSizeButtons();
+      showScreen("screen-setup");
+    }, 900);
+  }
+
+  /* =========================================================
+     EVENT-VERKNÜPFUNGEN
+     ========================================================= */
+  function syncSizeButtons() {
+    document.querySelectorAll(".size-btn[data-size]").forEach(btn => {
+      btn.classList.toggle("selected", btn.dataset.size === state.size);
+    });
+  }
+
+  document.getElementById("btn-intro-play").addEventListener("click", launchToMenuWithFireworks);
+  document.getElementById("intro-tower-wrap").addEventListener("click", launchToMenuWithFireworks);
+  document.getElementById("intro-tower-wrap").addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      launchToMenuWithFireworks();
+    }
+  });
+
+  loadPrefs();
+  syncSoundButtons();
+  syncSizeButtons();
+  buildIntroAmbient();
+  buildIntroTowerPreview();
+})();
+</script>
+</body>
+</html>
